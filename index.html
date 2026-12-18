@@ -58,7 +58,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div>
 <script>
-var APPV='2026-12-18f';
+var APPV='2026-12-18h';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'home',cache:{}};
@@ -317,12 +317,33 @@ function counterRow(g,l,meal,cls){var c=function(k,lab){return '<div style="text
  return '<div style="border-bottom:1px solid var(--ln);padding:8px 0"><b>'+esc(g.label)+'</b><div class="row" style="margin-top:6px;gap:14px">'+cells.join('')+'</div></div>'}
 function cnt(b,d){var i=b.parentNode.querySelector('input');i.value=Math.max(0,Math.min(30,(+i.value||0)+d));bfCalc()}
 function readLines(cls){var L={};[].forEach.call(document.querySelectorAll('.'+cls),function(i){var g=i.getAttribute('data-g'),k=i.getAttribute('data-k'),v=+i.value||0;if(!L[g])L[g]={v:0,n:0,x:0};L[g][k]=v});return L}
-function bookForm(id){var e=S.ev.events.filter(function(x){return x.id===id})[0],l=(e.mine&&e.mine.lines)||{};S.bf={e:e,tier:S.ev.tier,grp:e.grp};
- openM('<h2>'+esc(e.title)+'</h2><p class="muted">How many people are coming? Count everyone, including yourself.'+(e.meal.on?' Choose the meal for each person.':'')+'</p>'+(e.groups||[]).map(function(g){return counterRow(g,l[g.id]||{},e.meal,'bfi')}).join('')+'<div id="bfsum" class="info" style="margin-top:10px"></div>'+(e.mine&&e.mine.pay.paid>0?'<p class="muted">Already paid: you can add people; to reduce the booking, please cancel it (refund via the Finance admin).</p>':'')+
- '<div class="row" style="margin-top:12px"><button class="btn" onclick="saveBooking()">'+(e.mine?'Save changes':'Book')+'</button><button class="btn sec" onclick="closeM()">Cancel</button></div>');bfCalc()}
-function bfCalc(){if(!S.bf||!$('bfsum'))return;var e=S.bf.e,p=evPrice({groups:e.groups,meal:e.meal,disc:e.disc},readLines('bfi'),S.bf.tier,S.bf.grp);
- $('bfsum').innerHTML=p.persons+' person'+(p.persons===1?'':'s')+' · entry '+eur(p.entry)+(e.meal.on?' · food '+eur(p.food):'')+p.parts.map(function(x){return '<br>'+esc(x.label)+': −'+eur(x.amount)}).join('')+'<br><b>Total '+eur(p.total)+'</b>'}
-function saveBooking(){api('evBook',S.bf.e.id,readLines('bfi')).then(function(d){S.ev=d;closeM();drawEvents();toast('✅ Booking saved')},function(){})}
+function ageGroup(e,by){if(!by)return null;var age=(+String(e.date).slice(0,4))-(+by);return (e.groups||[]).filter(function(g){return age>=+g.min&&age<=+g.max})[0]||null}
+function mealOpts(e,sel){var m=e.meal||{},o=[];if(m.veg!==false)o.push(['v','Veg']);if(m.nonveg!==false)o.push(['n','Non-veg']);o.push(['x','No meal']);return o.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===sel?' selected':'')+'>'+x[1]+'</option>'}).join('')}
+function bookForm(id){var e=S.ev.events.filter(function(x){return x.id===id})[0],mine=e.mine,ppl=S.ev.people||[],who={},extra=[];S.bf={e:e,tier:S.ev.tier,grp:e.grp,n:0};
+ var defM=(e.meal&&e.meal.on)?((e.meal.veg!==false)?'v':(e.meal.nonveg!==false?'n':'x')):'x';S.bf.defM=defM;
+ if(mine){(mine.who||[]).forEach(function(w){who[w.id]=w});var rest=JSON.parse(JSON.stringify(mine.lines||{}));(mine.who||[]).forEach(function(w){var o=rest[w.g];if(o&&o[w.m]>0)o[w.m]--});
+  Object.keys(rest).forEach(function(g){['v','n','x'].forEach(function(k){for(var i=0;i<(rest[g][k]||0);i++)extra.push({g:g,m:k})})})}
+ else if(!ppl.length)extra.push({g:((e.groups||[]).filter(function(x){return +x.min>=18})[0]||e.groups[0]).id,m:defM});
+ var html='<h2>'+esc(e.title)+'</h2><p class="muted" style="margin-top:-4px">One line per person. Age group = '+String(e.date).slice(0,4)+' − year of birth.</p>';
+ if(ppl.length)html+='<h3>From your membership</h3>'+ppl.map(function(p){var g=ageGroup(e,p.birthYear),w=who[p.id],on=mine?!!w:true;
+   return '<div class="bfp" data-id="'+esc(p.id)+'" data-name="'+esc(p.name)+'" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--ln)"><label style="flex:1;min-width:150px"><input type="checkbox" class="bfc"'+(on?' checked':'')+' onchange="bfCalc()"> <b>'+esc(p.name)+'</b> <span class="muted" style="font-size:12px">coming</span></label>'+
+    (g?'<span class="tag">'+esc(g.label)+'</span><input type="hidden" class="bfg" value="'+g.id+'">':'<select class="bfg" onchange="bfCalc()" title="No year of birth – please choose">'+(e.groups||[]).map(function(x){return '<option value="'+x.id+'"'+((w?w.g===x.id:(p.kind==='adult'?+x.min>=18:+x.max<18))?' selected':'')+'>'+esc(x.label)+'</option>'}).join('')+'</select>')+
+    (e.meal&&e.meal.on?'<select class="bfm" onchange="bfCalc()">'+mealOpts(e,w?w.m:defM)+'</select>':'')+'</div>'}).join('');
+ html+='<h3>'+(ppl.length?'Other people':'People')+'</h3><div id="bfx"></div><button class="btn sec sm" type="button" onclick="bfAdd()">+ Add a person'+(ppl.length?' who is not in your membership':'')+'</button>';
+ html+='<div id="bfsum" class="info" style="margin-top:12px"></div>'+(mine&&mine.pay.paid>0?'<p class="muted">Already paid: you can add people; to reduce the booking, please cancel it (refund via the Finance admin).</p>':'')+
+  '<div class="row" style="margin-top:12px"><button class="btn" onclick="saveBooking()">'+(mine?'Save changes':'Book')+'</button><button class="btn sec" onclick="closeM()">Cancel</button></div>';
+ openM(html);extra.forEach(function(x){bfAdd(x,true)});bfCalc()}
+function bfAdd(x,quiet){var e=S.bf.e;x=x||{g:((e.groups||[]).filter(function(g){return +g.min>=18})[0]||e.groups[0]).id,m:S.bf.defM};S.bf.n++;
+ var d=document.createElement('div');d.className='bfx';d.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--ln)';
+ d.innerHTML='<b style="flex:1;min-width:120px">Person '+S.bf.n+'</b><select class="bfg" onchange="bfCalc()">'+(e.groups||[]).map(function(g){return '<option value="'+g.id+'"'+(g.id===x.g?' selected':'')+'>'+esc(g.label)+'</option>'}).join('')+'</select>'+(e.meal&&e.meal.on?'<select class="bfm" onchange="bfCalc()">'+mealOpts(e,x.m)+'</select>':'')+'<button class="btn sec sm" type="button" title="Remove" onclick="this.parentNode.remove();bfCalc()">✕</button>';
+ $('bfx').appendChild(d);if(!quiet)bfCalc()}
+function bfWho(){return [].map.call(document.querySelectorAll('.bfp'),function(r){if(!r.querySelector('.bfc').checked)return null;var m=r.querySelector('.bfm');return {id:r.getAttribute('data-id'),name:r.getAttribute('data-name'),g:r.querySelector('.bfg').value,m:m?m.value:'x'}}).filter(Boolean)}
+function bfExtra(){return [].map.call(document.querySelectorAll('.bfx'),function(r){var m=r.querySelector('.bfm');return {g:r.querySelector('.bfg').value,m:m?m.value:'x'}})}
+function bfLines(){var L={};if(document.querySelector('.bfi'))L=readLines('bfi');bfWho().concat(bfExtra()).forEach(function(w){if(!L[w.g])L[w.g]={v:0,n:0,x:0};L[w.g][w.m]=(L[w.g][w.m]||0)+1});return L}
+function bfCalc(){if(!S.bf||!$('bfsum'))return;var e=S.bf.e,p=evPrice({groups:e.groups,meal:e.meal,disc:e.disc},bfLines(),S.bf.tier,S.bf.grp);
+ var gl={},ml={v:'Veg',n:'Non-veg',x:'No meal'};(e.groups||[]).forEach(function(g){gl[g.id]=g.label});var lst=document.querySelector('.bfp,.bfx')?bfWho().map(function(w){return esc(w.name)+' ('+esc(gl[w.g])+(e.meal.on?', '+ml[w.m]:'')+')'}).concat(bfExtra().map(function(w,i){return 'Person '+(i+1)+' ('+esc(gl[w.g])+(e.meal.on?', '+ml[w.m]:'')+')'})):[];
+ $('bfsum').innerHTML=(lst.length?'<b>You are booking for:</b><br>'+lst.join('<br>')+'<hr style="border:0;border-top:1px solid #d5d9e8;margin:8px 0">':'')+p.persons+' person'+(p.persons===1?'':'s')+' · entry '+eur(p.entry)+(e.meal.on?' · food '+eur(p.food):'')+p.parts.map(function(x){return '<br>'+esc(x.label)+': −'+eur(x.amount)}).join('')+'<br><b>Total '+eur(p.total)+'</b>'}
+function saveBooking(){api('evBook',S.bf.e.id,bfLines(),bfWho()).then(function(d){S.ev=d;closeM();drawEvents();toast('✅ Booking saved')},function(){})}
 
 /* ---------- admin ---------- */
 function vEvAdmin(np){if(!np)push({v:'events',adm:1});$('app').innerHTML='<div class="spin">Loading…</div>';api('evAdminList').then(function(L){
