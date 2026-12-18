@@ -43,6 +43,8 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 #modal img.shot{max-width:100%;border-radius:8px;border:1px solid var(--ln)}
 .toast{display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2547;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;font-size:14px;max-width:90%}
 #busy{display:none;position:fixed;top:0;left:0;right:0;height:3px;background:var(--g);z-index:50}
+#busyl{display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#1f2547;color:#fff;padding:7px 14px;border-radius:999px;font-size:13px;z-index:51;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cursor:wait}.btn,nav button{transition:transform .08s}
 .spin{padding:40px;text-align:center;color:var(--mu)}
 .tag{font-size:11px;color:var(--mu);border:1px solid var(--ln);border-radius:6px;padding:1px 6px;margin-left:4px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:600px){.grid2{grid-template-columns:1fr}}
@@ -56,9 +58,9 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
-<div class="toast" id="toast"></div><div id="busy"></div>
+<div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-18l';
+var APPV='2026-12-18m';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'home',cache:{}};
@@ -67,11 +69,19 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function eur(x){return '€'+Number(x||0).toFixed(2).replace('.',',')}
 function fd(d){if(!d)return '';var x=new Date(String(d).slice(0,10)+'T12:00:00');return isNaN(x)?esc(d):x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
 function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(x._t);x._t=setTimeout(function(){x.style.display='none'},3000)}
-var NB=0;function busy(d){NB+=d;$('busy').style.display=NB>0?'block':'none'}
-function call(fn){var args=[].slice.call(arguments,1);busy(1);
- return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json()},function(){busy(-1);toast('⚠️ No internet connection');throw new Error('offline')})
- .then(function(r){busy(-1);if(r.ok)return r.data;var m=r.error||'Error';
-  if(m==='LOGIN'){S.token='';localStorage.removeItem('erhsg_tok');showLogin();}else if(m==='CONSENT'){showConsent();}else toast('⚠️ '+m);throw new Error(m)},function(e){if(e.message!=='offline')busy(-1);throw e})}
+/* feedback: the tapped button shows ⏳ at once, a label shows while waiting, "still working" after 5 s */
+var NB=0,BT=null,LASTBTN=null;
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;LASTBTN=b?{el:b,t:Date.now()}:null},true);
+var WRITES=/^(save|upload|accept|admin(Save|Remove|Onboard|Offboard|Decide|Record|Set)|fin|ev(Save|Publish|Cancel|Book|Upload|AdminBook|AdminPay|Checkin|RefundOverpaid)|logout)/;
+function busy(d,label){NB+=d;$('busy').style.display=NB>0?'block':'none';var l=$('busyl');
+ if(NB>0){if(label)l.textContent=label;l.style.display='block';clearTimeout(BT);BT=setTimeout(function(){if(NB>0)l.textContent='⏳ Still working… slow connection'},5000)}else{l.style.display='none';clearTimeout(BT)}}
+function call(fn){var args=[].slice.call(arguments,1),w=WRITES.test(fn)&&!/^(evQuote)$/.test(fn),btn=null;
+ if(LASTBTN&&Date.now()-LASTBTN.t<1500&&LASTBTN.el.isConnected&&!LASTBTN.el.disabled&&!LASTBTN.el.closest('nav')){btn=LASTBTN.el;LASTBTN=null;btn._h=btn.innerHTML;btn.disabled=true;btn.innerHTML='⏳ '+(w?'Saving…':'Loading…')}
+ busy(1,fn==='googleLogin'?'⏳ Signing in…':w?'⏳ Saving…':'⏳ Loading…');
+ var fin=false,done=function(ok){if(fin)return;fin=true;busy(-1);if(btn&&btn.isConnected){if(ok&&w){btn.innerHTML='✅ Saved';setTimeout(function(){if(btn.isConnected){btn.innerHTML=btn._h;btn.disabled=false}},900)}else{btn.innerHTML=btn._h;btn.disabled=false}}};
+ return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json()},function(){done(false);toast('⚠️ No internet connection');throw new Error('offline')})
+ .then(function(r){if(r.ok){done(true);return r.data}done(false);var m=r.error||'Error';
+  if(m==='LOGIN'){S.token='';localStorage.removeItem('erhsg_tok');showLogin();}else if(m==='CONSENT'){showConsent();}else toast('⚠️ '+m);throw new Error(m)},function(e){if(!fin){done(false);toast('⚠️ Something went wrong – please try again')}throw e})}
 function api(fn){var a=[].slice.call(arguments,1);return call.apply(null,[fn,S.token].concat(a))}
 /* Back button: every screen and window is a browser history step, so Back stays inside the app */
 var NAVSKIP=false;
@@ -137,7 +147,7 @@ function vHome(){var d=S.data,h=d.household;
  html+='<div class="card"><h2>Membership years</h2>'+(since(h.id)?'<p class="muted" style="margin-top:-4px">Member since '+since(h.id)+'</p>':'')+'<table><tr><th>Year</th><th>Type</th><th class="n">Fee</th><th>Status</th></tr>'+h.memberships.map(function(m){return '<tr><td>'+m.year+'</td><td>'+esc(m.type)+'</td><td class="n">'+(m.existing?'<span class="muted">–</span>':eur(m.fee))+'</td><td>'+(m.existing?'<span class="pill p-ok">Existing member</span>':pill(m.status))+'</td></tr>'}).join('')+'</table>';
  if(h.payments.length)html+='<h3>Payments</h3><div class="tw"><table><tr><th>Date</th><th>For</th><th class="n">Amount</th><th>Method</th><th>Status</th></tr>'+h.payments.map(function(p){return '<tr><td>'+fd(p.decidedAt||p.uploadedAt)+'</td><td>'+esc(p.purpose)+'</td><td class="n">'+eur(p.amount)+'</td><td>'+esc(p.method)+'</td><td>'+pill(p.status)+(p.status==='Not OK'&&p.note?'<div class="muted">'+esc(p.note)+'</div>':'')+'</td></tr>'}).join('')+'</table></div>';
  if(h.refunds.length)html+='<h3>Refunds</h3><table><tr><th>For</th><th class="n">Amount</th><th>Status</th></tr>'+h.refunds.map(function(r){return '<tr><td>'+esc(r.purpose)+'</td><td class="n">'+eur(r.amount)+'</td><td>'+pill(r.status)+(r.refundedAt?' '+fd(r.refundedAt):'')+'</td></tr>'}).join('')+'</table>';
- html+='</div>';$('app').innerHTML=html;drawQR()}
+ html+='</div>';$('app').innerHTML='<div id="evban"></div>'+html;drawQR();evBanner()}
 function dueCard(h){var due=h.due,b=S.data.bank;if(!due)return '';var open=Math.round((due.fee-due.paid)*100)/100;
  var waiting=h.payments.some(function(p){return p.status==='Uploaded'&&p.purpose==='Membership '+due.year});
  var html='<div class="card"><h2>Membership '+due.year+'</h2>';
@@ -482,6 +492,13 @@ function scanStart(){if(!('BarcodeDetector' in window)){toast('This phone cannot
   var loop=function(){if(!S.scan)return;det.detect(v).then(function(c){if(c.length&&/^ERHSG:/.test(c[0].rawValue)){var code=c[0].rawValue;scanStop();var b=S.en.bookings.filter(function(x){return code.indexOf(':'+x.id+'.')>=0})[0];
    api('evCheckin',S.en.event.id,code,0).then(function(r){var bb=S.en.bookings.filter(function(x){return x.id===r.id})[0];$('enres').innerHTML='<div class="info"><b>'+esc(r.name)+'</b> · '+r.arrived+'/'+r.persons+' arrived'+(r.open>0?' · <b>still to pay '+eur(r.open)+'</b>':'')+'</div>'+(bb?entryRow(bb,S.en.event):'')},function(){})}else setTimeout(loop,300)},function(){setTimeout(loop,500)})};loop()},function(){toast('Camera not allowed')})}
 function scanStop(){if(S.scan){S.scan.getTracks().forEach(function(t){t.stop()});S.scan=null}if($('scanbox'))$('scanbox').innerHTML=''}
+
+/* events banner on "My membership": shows published events at the top */
+function evBanner(){var box=$('evban');if(!box)return;var go2=function(d){S.ev=d;var L=d.events.filter(function(e){return ['Scheduled','Open','Closed','Today'].indexOf(e.phase)>=0});if(!$('evban'))return;
+ $('evban').innerHTML=L.map(function(e){var cd=countdown(e),b=e.mine,st=b?(b.pay.open>0&&!b.pay.waiting?'Booked · '+eur(b.pay.open)+' to pay':'Booked · '+b.pay.status):'';
+  var act=e.phase==='Open'&&!b?'<button class="btn gold sm" onclick="go(\'events\');setTimeout(function(){bookForm(\''+e.id+'\')},600)">Book now</button>':'<button class="btn gold sm" onclick="go(\'events\')">'+(b&&b.pay.open>0&&!b.pay.waiting?'Pay':'View')+'</button>';
+  return '<div class="mbadge" style="background:linear-gradient(135deg,#a86b00,#e0a526)"><div style="font-size:30px">🎉</div><div style="flex:1"><div class="n">'+esc(e.title)+'</div><div class="k">'+fd(e.date)+(e.start?' · '+esc(e.start):'')+(e.place?' · '+esc(e.place):'')+'</div><div class="k">'+(st?esc(st):(PHASE[e.phase]||[e.phase])[0])+(cd?' · '+cd.lbl.toLowerCase()+' <b class="mono" data-cd="'+esc(cd.at)+'">'+esc(cdText(cd.at))+'</b>':'')+'</div></div>'+act+'</div>'}).join('')};
+ if(S.ev&&S.ev.events)go2(S.ev);api('evList').then(go2,function(){})}
 
 boot();
 </script>
