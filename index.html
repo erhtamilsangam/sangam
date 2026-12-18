@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ERH Tamil Sangam</title>
-<meta name="description" content="Membership and finance for ERH Tamil Sangam e.V.">
+<meta name="description" content="The app of ERH Tamil Sangam e.V.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png">
 <meta name="theme-color" content="#2b3990">
@@ -47,16 +47,18 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .tag{font-size:11px;color:var(--mu);border:1px solid var(--ln);border-radius:6px;padding:1px 6px;margin-left:4px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:600px){.grid2{grid-template-columns:1fr}}
 .test{background:#fdecea;color:#8a1c12;text-align:center;font-size:12px;padding:4px}
+.mbadge{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#2b3990,#1f2a6e);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(30,40,90,.15)}.mbadge img{width:52px;height:52px;border-radius:50%;background:#fff;flex:none}.mbadge .k{font-size:12px;opacity:.85}.mbadge .n{font-size:17px;font-weight:700;line-height:1.25}.mbadge .y{margin-left:auto;background:var(--g);color:var(--b2);border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px;white-space:nowrap}.mbadge.gr .y{background:#fff4d6;color:#a86b00}
+.hb{display:inline-block;background:var(--g);color:var(--b2);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin-top:2px}
 </style></head>
 <body>
 <div class="test" id="testbar">Test version – not yet shared with members</div>
-<header id="hdr" style="display:none"><img src="logo.png" alt=""><div><div class="t">ERH Tamil Sangam</div><div class="s">Membership · Finance</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
+<header id="hdr" style="display:none"><img src="logo.png" alt=""><div><div class="t">ERH Tamil Sangam e.V.</div><div class="s" id="hbadge"></div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div>
 <script>
-var APPV='2026-12-18b';
+var APPV='2026-12-18c';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'home',cache:{}};
@@ -106,7 +108,10 @@ function boot(){if(!S.token){showLogin();return}$('app').innerHTML='<div class="
 function tabs(){var u=S.data.user,t=[];if(S.data.household)t.push(['home','My membership']);
  if(u.admin)t.push(['members','Members'],['renewal','Renewal'],['payments','Payments'],['finance','Finance'],['settings','Settings']);
  if(u.datasec)t.push(['security','Roles & log']);if(!t.length)t.push(['home','Home']);return t}
-function drawNav(){var u=S.data.user;$('hdr').style.display='flex';$('who').textContent=u.name||u.email;
+function memBadge(){var h=S.data.household;if(!h)return null;var y=S.data.year,paid=h.memberships.filter(function(m){return m.status==='Paid'}).map(function(m){return m.year});
+ if(h.state==='member')return {cls:'',y:Math.max.apply(null,paid.filter(function(x){return x<=y+1}).concat([y])),txt:'Member'};
+ if(h.state==='grace')return {cls:'gr',y:y-1,txt:'Member – renewal due'};return null}
+function drawNav(){var u=S.data.user;$('hdr').style.display='flex';$('who').textContent=u.name||u.email;var mb=memBadge();$('hbadge').innerHTML=mb?'<span class="hb">✓ '+esc(mb.txt)+' '+mb.y+'</span>':'';
  var t=tabs();if(!t.some(function(x){return x[0]===S.view}))S.view=t[0][0];
  $('nav').style.display=t.length>1?'flex':'none';
  $('nav').innerHTML=t.map(function(x){return '<button class="'+(x[0]===S.view?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
@@ -118,8 +123,10 @@ function go(v){if(v!==S.view)push({v:v});S.view=v;window.scrollTo(0,0);render()}
 /* ---------------- member: my membership ---------------- */
 function vHome(){var d=S.data,h=d.household;
  if(!h){$('app').innerHTML='<div class="card"><h2>Welcome</h2><p class="muted">You are signed in as '+esc(d.user.email)+'. You are not linked to a membership.</p></div>';return}
- var y=d.year,cur=h.memberships.filter(function(m){return m.year===y})[0];
- var html='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">My membership</h2><span>'+pill(h.state)+' <span class="tag">'+esc(h.type)+'</span> <span class="tag mono">'+esc(h.id)+'</span></span></div>';
+ var y=d.year,cur=h.memberships.filter(function(m){return m.year===y})[0],mb=memBadge();
+ var html='';
+ if(mb)html+='<div class="mbadge '+mb.cls+'"><img src="logo.png" alt=""><div><div class="k">'+(mb.cls?'Member until the grace period ends':'Member of')+'</div><div class="n">ERH Tamil Sangam e.V.</div><div class="k">'+esc(h.type)+' membership · '+esc(h.id)+'</div></div><div class="y">'+(mb.cls?'Renew '+(mb.y+1):'✓ '+mb.y)+'</div></div>';
+ html+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">My membership</h2><span>'+pill(h.state)+' <span class="tag">'+esc(h.type)+'</span> <span class="tag mono">'+esc(h.id)+'</span></span></div>';
  if(h.missingDob)html+='<div class="note">Please add the date of birth for '+h.missingDob+' person'+(h.missingDob>1?'s':'')+' – tap ✏️. We only keep the date of birth (it decides 18+ / under-18 prices at events).</div>';
  html+='<div class="tw"><table><tr><th>Name</th><th>Date of birth</th><th>Contact</th><th></th></tr>'+h.people.map(function(p){
   return '<tr><td>'+esc(p.name)+(p.kind==='adult'?'':' <span class="tag">under 18</span>')+'</td><td>'+(p.dob?fd(p.dob):'<span class="muted">missing</span>')+'</td><td class="muted">'+(p.kind==='adult'?esc(p.email||'– no email')+(p.whatsapp?'<br>'+esc(p.whatsapp):''):'')+'</td><td class="n"><button class="btn sec sm" onclick="editMine(\''+esc(p.id)+'\')">✏️</button></td></tr>'}).join('')+'</table></div>';
