@@ -60,10 +60,10 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-18m';
+var APPV='2026-12-18n';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
-var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'home',cache:{}};
+var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function eur(x){return '€'+Number(x||0).toFixed(2).replace('.',',')}
@@ -115,7 +115,7 @@ function boot(){if(!S.token){showLogin();return}$('app').innerHTML='<div class="
  api('bootstrap').then(function(d){S.data=d;if(!d.consent){showConsent();return}render();try{history.replaceState({v:S.view},'')}catch(e){}},function(){})}
 
 /* ---------------- shell ---------------- */
-function tabs(){var u=S.data.user,t=[];if(S.data.household)t.push(['home','My membership']);t.push(['events','Events']);
+function tabs(){var u=S.data.user,t=[['events','Events']];if(S.data.household)t.push(['home','My membership']);
  if(u.admin)t.push(['members','Members'],['renewal','Renewal'],['payments','Payments'],['finance','Finance'],['settings','Settings']);
  if(u.datasec)t.push(['security','Roles & log']);return t}
 function since(id){var m=String(id||'').match(/^ERHTS-(\d{4})-/);return m?Number(m[1]):null}
@@ -147,7 +147,7 @@ function vHome(){var d=S.data,h=d.household;
  html+='<div class="card"><h2>Membership years</h2>'+(since(h.id)?'<p class="muted" style="margin-top:-4px">Member since '+since(h.id)+'</p>':'')+'<table><tr><th>Year</th><th>Type</th><th class="n">Fee</th><th>Status</th></tr>'+h.memberships.map(function(m){return '<tr><td>'+m.year+'</td><td>'+esc(m.type)+'</td><td class="n">'+(m.existing?'<span class="muted">–</span>':eur(m.fee))+'</td><td>'+(m.existing?'<span class="pill p-ok">Existing member</span>':pill(m.status))+'</td></tr>'}).join('')+'</table>';
  if(h.payments.length)html+='<h3>Payments</h3><div class="tw"><table><tr><th>Date</th><th>For</th><th class="n">Amount</th><th>Method</th><th>Status</th></tr>'+h.payments.map(function(p){return '<tr><td>'+fd(p.decidedAt||p.uploadedAt)+'</td><td>'+esc(p.purpose)+'</td><td class="n">'+eur(p.amount)+'</td><td>'+esc(p.method)+'</td><td>'+pill(p.status)+(p.status==='Not OK'&&p.note?'<div class="muted">'+esc(p.note)+'</div>':'')+'</td></tr>'}).join('')+'</table></div>';
  if(h.refunds.length)html+='<h3>Refunds</h3><table><tr><th>For</th><th class="n">Amount</th><th>Status</th></tr>'+h.refunds.map(function(r){return '<tr><td>'+esc(r.purpose)+'</td><td class="n">'+eur(r.amount)+'</td><td>'+pill(r.status)+(r.refundedAt?' '+fd(r.refundedAt):'')+'</td></tr>'}).join('')+'</table>';
- html+='</div>';$('app').innerHTML='<div id="evban"></div>'+html;drawQR();evBanner()}
+ html+='</div>';$('app').innerHTML=html;drawQR()}
 function dueCard(h){var due=h.due,b=S.data.bank;if(!due)return '';var open=Math.round((due.fee-due.paid)*100)/100;
  var waiting=h.payments.some(function(p){return p.status==='Uploaded'&&p.purpose==='Membership '+due.year});
  var html='<div class="card"><h2>Membership '+due.year+'</h2>';
@@ -333,7 +333,9 @@ function linesText(cfg,lines,meal){return (cfg.groups||[]).filter(function(g){re
 function vEvents(){$('app').innerHTML='<div class="spin">Loading…</div>';api('evList').then(function(d){S.ev=d;drawEvents()},function(){})}
 function drawEvents(){var d=S.ev,u=S.data.user,html='';
  if(u.admin)html+='<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn gold" onclick="vEvAdmin()">Manage events</button></div>';
- if(!d.events.length)html+='<div class="card"><h2>Events</h2><p class="muted">No events at the moment.</p></div>';
+ var hh=S.data.household,due=hh&&hh.due&&!(hh.payments||[]).some(function(p){return p.status==='Uploaded'&&p.purpose==='Membership '+hh.due.year});
+ if(due)html+='<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px"><span>Your '+hh.due.year+' membership fee ('+eur(hh.due.fee-(hh.due.paid||0))+') is open.</span><button class="btn sm" onclick="go(\'home\')">My membership</button></div>';
+ if(!d.events.length)html+='<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:40px">📅</div><h2 style="margin:8px 0">No upcoming events</h2><p class="muted">New events of ERH Tamil Sangam e.V. will appear here.</p></div>';
  d.events.forEach(function(e){var cd=countdown(e),b=e.mine;
   html+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">'+esc(e.title)+'</h2>'+phasePill(e.phase)+'</div>';
   html+='<p style="margin:6px 0">'+fd(e.date)+(e.start?' · '+esc(e.start):'')+'</p>'+(e.place?'<p style="margin:4px 0">📍 '+esc(e.place)+' · <a href="'+mapUrl(e.place)+'" target="_blank" rel="noopener">Open in Google Maps</a> · <a href="#" data-q="'+esc(e.place)+'" onclick="toggleMap(this);return false">Show map</a></p><div></div>':'');
