@@ -56,7 +56,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div>
 <script>
-var APPV='2026-12-18a';
+var APPV='2026-12-18b';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'home',cache:{}};
@@ -71,8 +71,17 @@ function call(fn){var args=[].slice.call(arguments,1);busy(1);
  .then(function(r){busy(-1);if(r.ok)return r.data;var m=r.error||'Error';
   if(m==='LOGIN'){S.token='';localStorage.removeItem('erhsg_tok');showLogin();}else if(m==='CONSENT'){showConsent();}else toast('⚠️ '+m);throw new Error(m)},function(e){if(e.message!=='offline')busy(-1);throw e})}
 function api(fn){var a=[].slice.call(arguments,1);return call.apply(null,[fn,S.token].concat(a))}
-function closeM(){$('modal').style.display='none';$('mbox').innerHTML=''}
-function openM(h){$('mbox').innerHTML=h;$('modal').style.display='flex';window.scrollTo(0,0)}
+/* Back button: every screen and window is a browser history step, so Back stays inside the app */
+var NAVSKIP=false;
+function push(st){try{history.pushState(st,'')}catch(e){}}
+function closeM(){var open=$('modal').style.display==='flex';$('modal').style.display='none';$('mbox').innerHTML='';if(open&&history.state&&history.state.m){NAVSKIP=true;history.back()}}
+function openM(h){var was=$('modal').style.display==='flex';$('mbox').innerHTML=h;$('modal').style.display='flex';window.scrollTo(0,0);if(!was)push({m:1,v:S.view,hh:S.cache.cur&&S.view==='members'?S.cache.cur.id:null})}
+window.addEventListener('popstate',function(e){if(NAVSKIP){NAVSKIP=false;return}
+ if($('modal').style.display==='flex'){$('modal').style.display='none';$('mbox').innerHTML='';return}
+ var s=e.state;if(!S.data||!S.data.consent||!s)return;
+ if(s.m){history.back();return}
+ S.view=s.v||S.view;window.scrollTo(0,0);
+ if(s.hh){drawNav();openHH(s.hh,true)}else if(s.tx!=null){drawNav();txns(s.tx,true)}else render()});
 function pill(st){var c={Paid:'p-ok',member:'p-ok',Refunded:'p-in',Approved:'p-b',Checking:'p-wa',Uploaded:'p-wa',Requested:'p-wa',grace:'p-wa',Open:'p-no',open:'p-no','Not OK':'p-no',Rejected:'p-in',lapsed:'p-in',left:'p-in',Active:'p-ok',Left:'p-in'}[st]||'p-in';
  var t={member:'Member',grace:'Grace period',open:'Fee open',lapsed:'Not renewed',left:'Left',Uploaded:'Waiting for check'}[st]||st;return '<span class="pill '+c+'">'+esc(t)+'</span>'}
 
@@ -91,7 +100,7 @@ function showConsent(){$('hdr').style.display='flex';$('nav').style.display='non
  '<p style="font-size:14px">The data is used only to run the association (membership, fees, events). Only the Sangam admins see the member list; payment screenshots are deleted 30 days after the check. Every change and every view of member data is logged. You can ask the team to correct or delete your data at any time.</p>'+
  '<div class="row"><button class="btn" onclick="api(\'acceptConsent\').then(function(d){S.data=d;render()})">I agree</button><button class="btn sec" onclick="doLogout()">Log out</button></div></div>'}
 function boot(){if(!S.token){showLogin();return}$('app').innerHTML='<div class="spin">Loading…</div>';
- api('bootstrap').then(function(d){S.data=d;if(!d.consent){showConsent();return}render()},function(){})}
+ api('bootstrap').then(function(d){S.data=d;if(!d.consent){showConsent();return}render();try{history.replaceState({v:S.view},'')}catch(e){}},function(){})}
 
 /* ---------------- shell ---------------- */
 function tabs(){var u=S.data.user,t=[];if(S.data.household)t.push(['home','My membership']);
@@ -104,7 +113,7 @@ function drawNav(){var u=S.data.user;$('hdr').style.display='flex';$('who').text
 function goHH(id){S.view='members';drawNav();openHH(id)}
 function render(){drawNav();
  ({home:vHome,members:vMembers,renewal:vRenewal,payments:vPayments,finance:vFinance,settings:vSettings,security:vSecurity}[S.view]||vHome)()}
-function go(v){S.view=v;window.scrollTo(0,0);render()}
+function go(v){if(v!==S.view)push({v:v});S.view=v;window.scrollTo(0,0);render()}
 
 /* ---------------- member: my membership ---------------- */
 function vHome(){var d=S.data,h=d.household;
@@ -154,9 +163,9 @@ function drawMemTable(){var d=S.cache.hh,q=$('mq').value.toLowerCase().trim(),st
  var L=d.list.filter(function(h){if(st==='active'&&h.status==='Left')return false;if(st!=='active'&&st!=='all'&&h.state!==st)return false;return !q||h.search.indexOf(q)>=0||h.id.toLowerCase().indexOf(q)>=0});
  $('mt').innerHTML='<p class="muted">'+L.length+' membership'+(L.length===1?'':'s')+'</p><div class="tw"><table><tr><th>Membership</th><th>Type</th><th class="n">18+ / under 18</th><th>'+d.year+'</th>'+(d.renewYear!==d.year?'<th>'+d.renewYear+'</th>':'')+'</tr>'+L.map(function(h){
   return '<tr class="cl" onclick="openHH(\''+h.id+'\')"><td>'+esc(h.name)+'<div class="muted mono" style="font-size:11px">'+h.id+'</div></td><td>'+esc(h.type)+'</td><td class="n">'+h.adults+' / '+h.children+'</td><td>'+pill(h.state)+'</td>'+(d.renewYear!==d.year?'<td>'+(h.next?pill(h.next):'<span class="muted">–</span>')+'</td>':'')+'</tr>'}).join('')+'</table></div>'}
-function openHH(id){api('adminHousehold',id).then(function(h){S.cache.cur=h;drawHH()},function(){})}
+function openHH(id,nopush){api('adminHousehold',id).then(function(h){S.cache.cur=h;if(!nopush)push({v:'members',hh:id});drawHH()},function(){})}
 function drawHH(){var h=S.cache.cur,u=S.data.user;
- var html='<div class="card"><div class="row" style="justify-content:space-between"><button class="btn sec sm" onclick="go(\'members\')">← Members</button><span>'+pill(h.state)+' <span class="tag">'+esc(h.type)+'</span> <span class="tag mono">'+esc(h.id)+'</span></span></div>';
+ var html='<div class="card"><div class="row" style="justify-content:space-between"><button class="btn sec sm" onclick="history.back()">← Members</button><span>'+pill(h.state)+' <span class="tag">'+esc(h.type)+'</span> <span class="tag mono">'+esc(h.id)+'</span></span></div>';
  html+='<h2 style="margin-top:12px">Membership of '+esc((h.people.filter(function(p){return p.kind==='adult'})[0]||h.people[0]||{name:h.id}).name)+'</h2>';
  html+='<div class="tw"><table><tr><th>Name</th><th>Date of birth</th><th>Email / WhatsApp</th><th>Roles</th><th></th></tr>'+h.people.map(function(p){
   return '<tr><td>'+esc(p.name)+(p.kind==='adult'?'':' <span class="tag">under 18</span>')+(p.blocked?' <span class="pill p-no">blocked</span>':'')+'<div class="muted mono" style="font-size:11px">'+esc(p.id)+'</div></td><td>'+(p.dob?fd(p.dob):'<span class="muted">missing</span>')+'</td><td class="muted">'+esc(p.email)+(p.whatsapp?'<br>'+esc(p.whatsapp):'')+'</td><td>'+esc(p.roles||'')+'</td><td class="n"><button class="btn sec sm" onclick="personForm(\''+esc(p.id)+'\')">✏️</button></td></tr>'}).join('')+'</table></div>';
@@ -220,8 +229,8 @@ function vFinance(){$('app').innerHTML='<div class="spin">Loading…</div>';Prom
  $('app').innerHTML=html},function(){})}
 function refDecide(id,ok){var n=ok?'':prompt('Reason for rejecting?');if(!ok&&!n)return;api('finRefundDecide',id,ok,n||'').then(function(){toast(ok?'✅ Approved':'Rejected');vFinance()},function(){})}
 function refDone(id){var d=prompt('Date the money was sent back (YYYY-MM-DD)',new Date().toISOString().slice(0,10));if(!d)return;api('finRefundDone',id,d,'').then(function(){toast('✅ Recorded');vFinance()},function(){})}
-function txns(p){api('finTransactions',p).then(function(T){
- var html='<div class="card"><div class="row" style="justify-content:space-between"><button class="btn sec sm" onclick="vFinance()">← Ledger</button><span class="muted">'+(p?esc(p):'All purposes')+'</span></div><h2 style="margin-top:12px">Transactions</h2><div class="tw"><table><tr><th>Date</th><th>Membership</th><th>For</th><th class="n">Amount</th><th>Method</th><th>Status</th><th>By</th></tr>'+T.map(function(t){
+function txns(p,nopush){api('finTransactions',p).then(function(T){if(!nopush)push({v:'finance',tx:p});
+ var html='<div class="card"><div class="row" style="justify-content:space-between"><button class="btn sec sm" onclick="history.back()">← Ledger</button><span class="muted">'+(p?esc(p):'All purposes')+'</span></div><h2 style="margin-top:12px">Transactions</h2><div class="tw"><table><tr><th>Date</th><th>Membership</th><th>For</th><th class="n">Amount</th><th>Method</th><th>Status</th><th>By</th></tr>'+T.map(function(t){
   return '<tr><td>'+fd(t.at)+'</td><td>'+esc(t.name)+'<div class="muted mono" style="font-size:11px">'+esc(t.household)+'</div></td><td>'+esc(t.purpose)+(t.type==='refund'?' <span class="tag">refund</span>':'')+'</td><td class="n">'+eur(t.amount)+'</td><td>'+esc(t.method)+'</td><td>'+pill(t.status)+'</td><td class="muted">'+esc(t.decidedBy||t.by)+'</td></tr>'}).join('')+'</table></div><p class="muted">'+T.length+' lines. Names are shown to admins only.</p></div>';
  $('app').innerHTML=html},function(){})}
 
