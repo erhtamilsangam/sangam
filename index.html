@@ -86,6 +86,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 @media print{body *{visibility:hidden}#gbm,#gbm *{visibility:visible}#gbm{position:absolute;left:0;top:0;width:100%;box-shadow:none}.noprint{display:none!important}}
 .pl-sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:6px}@media(max-width:600px){.pl-sc{grid-template-columns:1fr}.pl-s{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}.pl-s .rg-l,.pl-s .pl-n{grid-column:1/-1}.pl-t{border-top:0;padding-top:0;margin-top:4px}}.pl-s{background:#fff;border-radius:12px;padding:10px;box-shadow:0 2px 8px rgba(30,40,90,.06);font-size:13px}.pl-r{display:flex;justify-content:space-between;margin-top:4px}.pl-t{border-top:1px solid var(--ln);padding-top:4px}.pl-n{margin-top:6px;font-size:12px;font-weight:600;border-radius:8px;padding:5px 6px}.pl-n.ok{background:var(--okb);color:var(--ok)}.pl-n.no{background:var(--nob);color:var(--no)}.pl-n.wa{background:var(--wab);color:var(--wa)}
 .pl-sw{margin-top:12px}.pl-sw button{flex:1;font-size:15px;padding:9px 12px}.tk{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer}.tk input{width:22px;height:22px;margin-top:2px;flex:none}.tk-t{font-weight:600}.tk-done .tk-t{text-decoration:line-through;color:var(--mu)}
+.gbn{background:var(--wab);color:#6b4500;border:2px solid #e8b04a;border-radius:14px;padding:14px 16px;margin-bottom:14px}
 </style></head>
 <body>
 <div class="test" id="testbar">Test version – not yet shared with members</div>
@@ -95,7 +96,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-19p';
+var APPV='2026-12-19q';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -162,7 +163,7 @@ function drawNav(){var u=S.data.user;$('hdr').style.display='flex';$('who').text
  $('nav').style.display=t.length>1?'flex':'none';
  $('nav').innerHTML=t.map(function(x){return '<button class="'+(x[0]===S.view?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
 function goHH(id){S.view='members';drawNav();openHH(id)}
-function render(){drawNav();
+function render(){drawNav();if(S.data.user.kind==='guest'&&!S.data.guest){vGuestProfile();return}
  if(S.view!=='events'&&window.scanStop)scanStop();
  ({home:vHome,events:vEvents,regs:vRegs,myexp:vMyExp,planner:vPlanner,members:vMembers,renewal:vRenewal,payments:vPayments,finance:vFinance,settings:vSettings,security:vSecurity}[S.view]||vHome)()}
 function go(v){S.finEv=null;if(v!==S.view)push({v:v});S.view=v;window.scrollTo(0,0);render()}
@@ -287,8 +288,8 @@ function saveSettings(){var q=function(c){return [].slice.call(document.querySel
  api('adminSaveSettings',d).then(function(){toast('✅ Settings saved');api('bootstrap').then(function(b){S.data=b;vSettings()})},function(){})}
 
 /* ---------------- data security ---------------- */
-function vSecurity(){$('app').innerHTML='<div class="spin">Loading…</div>';Promise.all([api('adminStaff'),api('accessLog'),api('privAnonList')]).then(function(r){var St=r[0],A=r[1];S.anon=r[2];
- var html=anonCard(r[2])+'<div class="card"><h2>Roles</h2><p class="muted">Give or take roles in the person\'s membership (Members → membership → ✏️). Only data security admins can change roles.</p><table><tr><th>Name</th><th>Email</th><th>Roles</th></tr>'+St.map(function(s){return '<tr class="cl" onclick="goHH(\''+esc(s.household)+'\')"><td>'+esc(s.name)+'</td><td class="muted">'+esc(s.email)+'</td><td>'+s.roles.map(function(x){return '<span class="pill p-b">'+({admin:'Admin',finance:'Finance',datasec:'Data security',entry:'Entry helper'}[x])+'</span>'}).join(' ')+'</td></tr>'}).join('')+'</table></div>';
+function vSecurity(){$('app').innerHTML='<div class="spin">Loading…</div>';Promise.all([api('adminStaff'),api('accessLog'),api('privAnonList'),api('guestAnonList')]).then(function(r){var St=r[0],A=r[1];S.anon=r[2];S.ganon=r[3];
+ var html=anonCard(r[2])+guestAnonCard(r[3])+'<div class="card"><h2>Roles</h2><p class="muted">Give or take roles in the person\'s membership (Members → membership → ✏️). Only data security admins can change roles.</p><table><tr><th>Name</th><th>Email</th><th>Roles</th></tr>'+St.map(function(s){return '<tr class="cl" onclick="goHH(\''+esc(s.household)+'\')"><td>'+esc(s.name)+'</td><td class="muted">'+esc(s.email)+'</td><td>'+s.roles.map(function(x){return '<span class="pill p-b">'+({admin:'Admin',finance:'Finance',datasec:'Data security',entry:'Entry helper'}[x])+'</span>'}).join(' ')+'</td></tr>'}).join('')+'</table></div>';
  html+='<div class="card"><h2>Access log <span class="muted">(last 500)</span></h2><div class="tw"><table><tr><th>When</th><th>Who</th><th>What</th><th>Detail</th></tr>'+A.map(function(a){return '<tr><td style="white-space:nowrap">'+esc(a.At)+'</td><td class="muted">'+esc(a.Email)+'</td><td>'+esc(a.Action)+'</td><td class="muted">'+esc(a.Detail)+'</td></tr>'}).join('')+'</table></div></div>';
  $('app').innerHTML=html},function(){})}
 
@@ -354,6 +355,7 @@ function linesText(cfg,lines,meal){return (cfg.groups||[]).filter(function(g){re
 function vEvents(){$('app').innerHTML='<div class="spin">Loading…</div>';api('evList').then(function(d){S.ev=d;drawEvents()},function(){})}
 function drawEvents(){var d=S.ev,u=S.data.user,html='';
  if(u.admin)html+='<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn gold" onclick="vEvAdmin()">Manage events</button></div>';
+ if(u.kind==='guest')html+=guestBanner();
  var hh=S.data.household,due=hh&&hh.due&&!(hh.payments||[]).some(function(p){return p.status==='Uploaded'&&p.purpose==='Membership '+hh.due.year});
  if(due)html+='<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px"><span>Your '+hh.due.year+' membership fee ('+eur(hh.due.fee-(hh.due.paid||0))+') is open.</span><button class="btn sm" onclick="go(\'home\')">My membership</button></div>';
  if(!d.events.length)html+='<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:40px">📅</div><h2 style="margin:8px 0">No upcoming events</h2><p class="muted">New events of ERH Tamil Sangam e.V. will appear here.</p></div>';
@@ -614,7 +616,7 @@ function rgRedraw(w){var c=S.ea.coverage,q=(S.rgQ||'').toLowerCase();if(w==='rgm
 function rgCopy(){var t=S.ea.coverage.missing.map(function(x){return x.name}).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('📋 '+S.ea.coverage.missing.length+' names copied')},function(){openM('<h2>Not registered yet</h2><textarea style="width:100%;height:240px">'+esc(t)+'</textarea>')})}
 function rgBk(){var e=S.ea.event,m=e.meal||{},f=S.rgF||'all',L=(S.rgLatest||[]).filter(function(b){var c=b.status==='Cancelled';if(f==='cancel')return c;if(c)return f==='all'&&false;if(f==='open')return b.pay.open>0||b.pay.status==='Checking';if(f==='paid')return ['Paid','Free','Overpaid'].indexOf(b.pay.status)>=0;return true});
  if(!L.length)return '<p class="muted">Nothing here.</p>';
- return L.map(function(b){var x=b.pay;return '<div class="rg-bk" onclick="evHist(\''+esc(b.account)+'\',\''+esc(b.name).replace(/'/g,'')+'\')"><div class="rg-bk1"><div><b>'+esc(b.name)+'</b>'+(b.guest?' <span class="tag">guest</span>':'')+(b.tier==='non'?' <span class="tag">non-member</span>':'')+'<div class="muted" style="font-size:13px">'+linesText(e,b.lines,m)+'</div><div class="muted" style="font-size:11px"><span class="mono">'+esc(b.reference)+'</span> · 🕘 '+(b._n>1?b._n+' bookings – history':'history')+(b.arrived?' · ✅ '+b.arrived+'/'+b.persons+' arrived':'')+'</div></div><div class="rg-bkr"><b>'+eur(b.total)+'</b>'+bstPill(x.status)+(x.paid&&x.status!=='Paid'?'<div class="muted" style="font-size:11px">paid '+eur(x.paid)+'</div>':'')+'</div></div>'+
+ return L.map(function(b){var x=b.pay;return '<div class="rg-bk" onclick="evHist(\''+esc(b.account)+'\',\''+esc(b.name).replace(/'/g,'')+'\')"><div class="rg-bk1"><div><b>'+esc(b.name)+'</b>'+(b.guest?' <span class="tag">guest</span>':'')+(b.tier==='non'?' <span class="tag">non-member</span>':'')+(b.phone?'<div style="font-size:13px">📞 <a href="tel:'+esc(b.phone)+'" onclick="event.stopPropagation()">'+esc(b.phone)+'</a></div>':'')+'<div class="muted" style="font-size:13px">'+linesText(e,b.lines,m)+'</div><div class="muted" style="font-size:11px"><span class="mono">'+esc(b.reference)+'</span> · 🕘 '+(b._n>1?b._n+' bookings – history':'history')+(b.arrived?' · ✅ '+b.arrived+'/'+b.persons+' arrived':'')+'</div></div><div class="rg-bkr"><b>'+eur(b.total)+'</b>'+bstPill(x.status)+(x.paid&&x.status!=='Paid'?'<div class="muted" style="font-size:11px">paid '+eur(x.paid)+'</div>':'')+'</div></div>'+
   (b.status!=='Cancelled'&&!e.cancelled?'<div class="rg-act" onclick="event.stopPropagation()"><button class="btn sec sm" onclick="evBookAdmin(\''+b.id+'\')">✏️ Change</button><button class="btn sec sm" onclick="evPayAdmin(\''+b.id+'\','+Math.max(0,x.open)+')">€ Payment</button>'+(x.status==='Overpaid'?'<button class="btn sec sm" onclick="api(\'evRefundOverpaid\',\''+b.id+'\').then(function(z){S.ea=z;drawEvAdmin();toast(\'✅ Sent to Finance admin\')})">Refund</button>':'')+'</div>':'')+'</div>'}).join('')}
 
 /* ================= FINANCE (19 Dec 2026) ================= */
@@ -912,6 +914,15 @@ function evPubCheck(id,on){var w=[],d=S.ea,c=(d.raw&&d.raw.config)||{},m=c.meal|
   if(noPrice)w.push('• No prices are set yet – everybody could book for free.');
   if(w.length&&!confirm('Before you publish:\n\n'+w.join('\n')+'\n\nMembers will see the event and can book. Publish anyway?'))return}
  api('evPublish',id,on).then(function(x){S.ea=x;drawEvAdmin();toast(on?'✅ Published – members can see it':'Unpublished')},function(){})}
+
+/* ---- non-member guests ---- */
+function guestBanner(){var g=S.data.guest||{};return '<div class="gbn"><div style="font-size:18px;font-weight:700">⚠️ You are not logged in as an ERH Tamil Sangam e.V. member</div><p style="margin:6px 0">If you are a member, please log out and sign in with the email address you registered with the Sangam – or contact the ERH Tamil Sangam board members.</p><p style="margin:6px 0"><b>If you book as a non-member, you pay the non-member price and do not get membership benefits.</b> Want to become a member? Please contact the ERH Tamil Sangam board members.</p><div class="muted" style="font-size:13px">Contact for your bookings: '+esc(g.name||'')+' · '+esc(g.phone||'')+' · <a href="#" onclick="vGuestProfile();return false">change</a></div></div>'}
+function vGuestProfile(){var g=S.data.guest||{};$('app').innerHTML='<div class="card" style="max-width:520px;margin:0 auto">'+guestBanner().replace(/<div class="muted"[\s\S]*<\/div><\/div>$/,'</div>')+'<h2 style="margin-top:14px">Your contact details</h2><p class="muted">Needed for event bookings, so the organisers can reach you. They are used only for your bookings and removed after the event (at the latest 90 days later).</p><label class="f">Primary contact name</label><input id="gpn" value="'+esc(g.name||S.data.guestNameHint||'')+'" placeholder="First and last name"><label class="f">Phone / WhatsApp</label><input id="gpp" value="'+esc(g.phone||'')+'" placeholder="+49 …" inputmode="tel"><div class="row" style="margin-top:14px"><button class="btn" onclick="guestSave()">Continue</button><button class="btn sec" onclick="doLogout()">Log out</button></div></div>'}
+function guestSave(){api('guestSaveProfile',{name:$('gpn').value,phone:$('gpp').value}).then(function(d){S.data=d;S.view='events';render();toast('✅ Saved')},function(){})}
+function guestAnonCard(L){var st={due:['p-no','Due – please confirm'],soon:['p-wa','Due soon'],waiting:['p-in','Due on '],blocked:['p-wa','Waiting for money to be settled']};
+ return '<div class="card"><h2>Non-member guests – clean-up</h2><p class="muted">'+(S.anon?S.anon.days:90)+' days after an event, the names, emails and phone numbers of its non-member guests are removed with one click. Amounts stay for bookkeeping.</p>'+(L.length?L.map(function(x){var s=st[x.state];
+  return '<div class="rg-bk" style="cursor:default"><div class="rg-bk1"><div><b>'+esc(x.title)+'</b><div class="muted" style="font-size:13px">'+fd(x.date)+' · '+x.guests+' guest booking'+(x.guests===1?'':'s')+' · '+x.people+' people · due '+fd(x.due)+'</div>'+(x.blockers.length?'<div style="color:var(--wa);font-size:12px">⏳ '+x.blockers.map(esc).join(' · ')+'</div>':'')+'</div><div class="rg-bkr"><span class="pill '+s[0]+'">'+(x.state==='waiting'?s[1]+fd(x.due):s[1])+'</span></div></div>'+(x.state==='due'?'<div class="rg-act"><button class="btn sm red" onclick="guestAnonGo(\''+x.event+'\','+x.guests+')">Anonymise all '+x.guests+' guest bookings</button></div>':'')+'</div>'}).join(''):'<p class="muted">No guest data waiting.</p>')+'</div>'}
+function guestAnonGo(id,n){if(!confirm('Anonymise all '+n+' guest bookings of this event? Names, emails and phone numbers are removed for good. This cannot be undone.'))return;api('guestAnonymise',id).then(function(L){toast('✅ Anonymised');vSecurity()},function(){})}
 
 boot();
 </script>
