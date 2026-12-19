@@ -66,6 +66,8 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 .tile{background:#f6f7fc;border:1px solid #e6e9f5;border-radius:12px;padding:10px}.tile .a{font-weight:700;color:#2b3990;font-size:13px;margin-bottom:4px}.tile .r{display:flex;justify-content:space-between;font-size:13px;margin:2px 0}.tile .r b{font-weight:700}
 .bookbtn{display:block;width:100%;font-size:17px;padding:14px;border-radius:12px;background:linear-gradient(135deg,#f0c24b,#f5a623);color:#1f2a6e;border:0;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(245,166,35,.35)}
 .booked{background:#e9f7ef;border:1px solid #bfe5cf;border-radius:14px;padding:12px 14px;margin-top:10px}.booked h3{margin:0 0 8px;color:#1d8a5b}
+.booked.part{background:#fff7e6;border-color:#f3d08a}.booked.part h3{color:#a86b00}
+.sum{font-size:14px}.sum .l{display:flex;justify-content:space-between;padding:3px 0}.sum .l.save{color:#1d8a5b}.sum .l.tot{border-top:1px solid #cfd5e6;margin-top:4px;padding-top:6px;font-size:16px;font-weight:800}
 .who{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed #c9e8d6;font-size:14px}.who:last-child{border-bottom:0}.who .g{font-size:12px;color:#5b6180}
 </style></head>
 <body>
@@ -76,7 +78,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-19a';
+var APPV='2026-12-19b';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -304,7 +306,7 @@ function evPriceCore(cfg, lines, tier, mtype) {
   var r2 = function(x){ return Math.round(x * 100) / 100; }, groups = cfg.groups || [], meal = cfg.meal || {}, mode = cfg.entryMode || 'person', fm = meal.mode === 'none' || !meal.on && !meal.mode ? 'none' : 'paid', non = tier === 'non';
   var ppl = [], entry = 0, food = 0, persons = 0, famEntry = 0;
   groups.forEach(function(g){ var l = lines[g.id] || {}, k, i, eat;
-    var ep = mode === 'person' ? (+(non ? g.non : g.member) || 0) : 0, pr = (non ? (meal.pricesNon || meal.prices || {}) : (meal.prices || {}))[g.id];
+    var ep = mode === 'person' ? (+(non ? g.non : g.member) || 0) : 0, pr = (non && meal.pricesNon && meal.pricesNon[g.id] != null ? meal.pricesNon : (meal.prices || {}))[g.id];
     var fpOf = function(k){ if (fm === 'none' || k === 'x') return 0; if (pr != null && typeof pr === 'object') return +pr[k] || 0; return +pr || 0; };
     ['v','n','x'].forEach(function(k){ var c = +l[k] || 0, fp = fpOf(k); for (i = 0; i < c; i++) { ppl.push({g: g.id, e: ep, f: fp}); persons++; entry += ep; food += fp; } }); });
   if (mode === 'family' && persons > 0) { famEntry = +(non ? (cfg.family || {}).non : (cfg.family || {}).member) || 0; entry = famEntry; }
@@ -380,7 +382,7 @@ function counterRow(g,l,meal,cls){var c=function(k,lab){return '<div style="text
 function cnt(b,d){var i=b.parentNode.querySelector('input');i.value=Math.max(0,Math.min(30,(+i.value||0)+d));bfCalc()}
 function readLines(cls){var L={};[].forEach.call(document.querySelectorAll('.'+cls),function(i){var g=i.getAttribute('data-g'),k=i.getAttribute('data-k'),v=+i.value||0;if(!L[g])L[g]={v:0,n:0,x:0};L[g][k]=v});return L}
 function ageGroup(e,by){if(!by)return null;var age=(+String(e.date).slice(0,4))-(+by);return (e.groups||[]).filter(function(g){return age>=+g.min&&age<=+g.max})[0]||null}
-function plate(e,gid,k,tier){var m=e.meal||{},pr=((tier==='non'?(m.pricesNon||m.prices):m.prices)||{})[gid];if(pr!=null&&typeof pr==='object')return +pr[k]||0;return +pr||0}
+function plate(e,gid,k,tier){var m=e.meal||{},pr=((tier==='non'&&m.pricesNon&&m.pricesNon[gid]!=null?m.pricesNon:m.prices)||{})[gid];if(pr!=null&&typeof pr==='object')return +pr[k]||0;return +pr||0}
 function mealOpts(e,sel,gid){var m=e.meal||{},o=[],t=S.bf?S.bf.tier:'member',pp=function(k){return gid?' ('+eur(plate(e,gid,k,t))+')':''};if(m.veg!==false)o.push(['v','Veg'+pp('v')]);if(m.nonveg!==false)o.push(['n','Non-veg'+pp('n')]);if(!m.required)o.push(['x','No meal']);return o.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===sel?' selected':'')+'>'+x[1]+'</option>'}).join('')}
 function bookForm(id){var e=S.ev.events.filter(function(x){return x.id===id})[0],mine=e.mine,ppl=S.ev.people||[],who={},extra=[];S.bf={e:e,tier:S.ev.tier,mt:S.ev.mtype||'',n:0};
  var defM=(e.meal&&e.meal.on)?((e.meal.veg!==false)?'v':(e.meal.nonveg!==false?'n':'x')):'x';S.bf.defM=defM;
@@ -405,7 +407,7 @@ function bfExtra(){return [].map.call(document.querySelectorAll('.bfx'),function
 function bfLines(){var L={};if(document.querySelector('.bfi'))L=readLines('bfi');bfWho().concat(bfExtra()).forEach(function(w){if(!L[w.g])L[w.g]={v:0,n:0,x:0};L[w.g][w.m]=(L[w.g][w.m]||0)+1});return L}
 function bfCalc(){if(!S.bf||!$('bfsum'))return;var e=S.bf.e,p=evPrice(e,bfLines(),S.bf.tier,S.bf.mt);
  var gl={},ml={v:'Veg',n:'Non-veg',x:'No meal'};(e.groups||[]).forEach(function(g){gl[g.id]=g.label});var lst=document.querySelector('.bfp,.bfx')?bfWho().map(function(w){return esc(w.name)+' ('+esc(gl[w.g])+(e.meal.on?', '+ml[w.m]:'')+')'}).concat(bfExtra().map(function(w,i){return 'Person '+(i+1)+' ('+esc(gl[w.g])+(e.meal.on?', '+ml[w.m]:'')+')'})):[];
- $('bfsum').innerHTML=(lst.length?'<b>You are booking for:</b><br>'+lst.join('<br>')+'<hr style="border:0;border-top:1px solid #d5d9e8;margin:8px 0">':'')+p.persons+' person'+(p.persons===1?'':'s')+' · entry '+eur(p.entry)+(e.meal.on?' · food '+eur(p.food):'')+p.parts.map(function(x){return '<br>'+esc(x.label)+': −'+eur(x.amount)}).join('')+'<br><b>Total '+eur(p.total)+'</b>'}
+ $('bfsum').innerHTML=(lst.length?'<b>You are booking for:</b><br>'+lst.join('<br>')+'<hr style="border:0;border-top:1px solid #d5d9e8;margin:8px 0">':'')+'<div class="muted" style="margin-bottom:4px">'+p.persons+' person'+(p.persons===1?'':'s')+'</div>'+priceSum(e,bfLines(),S.bf.tier,S.bf.mt)}
 function saveBooking(){api('evBook',S.bf.e.id,bfLines(),bfWho()).then(function(d){S.ev=d;closeM();drawEvents();toast('✅ Booking saved')},function(){})}
 
 /* ---------- admin ---------- */
@@ -509,13 +511,21 @@ function evBanner(){var box=$('evban');if(!box)return;var go2=function(d){S.ev=d
  if(S.ev&&S.ev.events)go2(S.ev);api('evList').then(go2,function(){})}
 
 var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function priceSum(e,lines,tier,mt,srv){var p=evPrice(e,lines,tier,mt),reg=evPriceCore(Object.assign({},e,{rules:[]}),lines,'non',''),save=tier==='member'?Math.round((reg.total-(p.entry+p.food))*100)/100:0,
+  tot=srv?srv.total:p.total,parts=srv&&srv.discount!==p.discount?[{label:'Discount',amount:srv.discount}]:p.parts,l=function(a,b,c){return '<div class="l'+(c?' '+c:'')+'"><span>'+a+'</span><span>'+b+'</span></div>'},h='<div class="sum">';
+ if(save>0)h+=l('Regular price',eur(reg.total))+l('🎉 Your member discount','−'+eur(save),'save');
+ else h+=l('Entry',eur(p.entry))+(e.meal&&e.meal.on?l('Food',eur(p.food)):'');
+ parts.forEach(function(x){h+=l('🏷️ '+esc(x.label),'−'+eur(x.amount),'save')});
+ return h+l('Total',eur(tot),'tot')+'</div>'}
+function memberSavePct(e){var ps=(e.groups||[]).filter(function(g){return +g.member>0&&+g.non>+g.member}).map(function(g){return Math.round((1-g.member/g.non)*100)});if(!ps.length)return '';var mx=Math.max.apply(null,ps),mn=Math.min.apply(null,ps);return (mx===mn?'':'up to ')+mx}
 function priceTiles(e,tier){var m=e.meal||{},fo=!!(m.on&&m.mode!=='none'),non=tier==='non',mode=e.entryMode||'person',h='';
  if(mode==='family')h+='<div class="info" style="margin:8px 0">🎟️ <b>Entry: '+eur(non?(e.family||{}).non:(e.family||{}).member)+' per family</b></div>';
  if(mode==='free')h+='<div class="info" style="margin:8px 0">🎟️ <b>Entry free</b></div>';
  var pc=mode==='person',sv=fo&&m.veg!==false,sn=fo&&m.nonveg!==false;
- if(pc||sv||sn)h+='<div class="tiles">'+(e.groups||[]).map(function(g){var en=+(non?g.non:g.member)||0,r=function(ic,lab,v){return '<div class="r"><span>'+ic+' '+lab+'</span><b>'+(v?eur(v):'free')+'</b></div>'};
-  return '<div class="tile"><div class="a">'+esc(g.label)+'</div>'+(pc?r('🎟️','Entry',en):'')+(sv?r('🥗','Veg',plate(e,g.id,'v',tier)):'')+(sn?r('🍗','Non-veg',plate(e,g.id,'n',tier)):'')+'</div>'}).join('')+'</div>';
- h+='<div class="muted" style="font-size:12px">'+[non?'Non-member prices.':'Member prices.',fo&&m.required?'Food is included for everyone.':'',!fo?'No food at this event.':''].filter(String).join(' ')+'</div>';
+ if(pc||sv||sn)h+='<div class="tiles">'+(e.groups||[]).map(function(g){var en=+(non?g.non:g.member)||0,r=function(ic,lab,v,reg){return '<div class="r"><span>'+ic+' '+lab+'</span><b>'+(!non&&reg>v?'<s class="muted" style="font-weight:400;font-size:12px">'+eur(reg)+'</s> ':'')+(v?eur(v):'free')+'</b></div>'};
+  return '<div class="tile"><div class="a">'+esc(g.label)+'</div>'+(pc?r('🎟️','Entry',en,+g.non||0):'')+(sv?r('🥗','Veg',plate(e,g.id,'v',tier),plate(e,g.id,'v','non')):'')+(sn?r('🍗','Non-veg',plate(e,g.id,'n',tier),plate(e,g.id,'n','non')):'')+'</div>'}).join('')+'</div>';
+ var sp=memberSavePct(e);if(!non&&sp)h+='<div style="background:#e9f7ef;color:#1d8a5b;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:600;margin-bottom:6px">🎉 As a member you save '+sp+' % on the regular price</div>';
+ h+='<div class="muted" style="font-size:12px">'+[non?'Non-member prices.':'Member prices (regular price crossed out).',fo&&m.required?'Food is included for everyone.':'',!fo?'No food at this event.':''].filter(String).join(' ')+'</div>';
  var rs=(e.rules||[]).filter(function(r){return !r.who||r.who==='all'||(r.who==='member'&&!non)||(r.who==='non'&&non)||(r.who.indexOf('type:')===0&&!non)});
  if(rs.length)h+='<div style="margin-top:8px;font-size:13px">🏷️ <b>Discounts</b><ul style="margin:4px 0 0;padding-left:20px">'+rs.map(function(r){return '<li>'+esc(ruleText(r,e))+'</li>'}).join('')+'</ul>'+(rs.length>1?'<span class="muted" style="font-size:12px">'+(e.stack?'All discounts that fit are given.':'Only the biggest fitting discount is given.')+'</span>':'')+'</div>';
  return h}
@@ -527,7 +537,10 @@ function evCard(e,d){var cd=countdown(e),b=e.mine,dt=new Date(e.date+'T12:00:00'
   (e.start?'<div class="l">🕙 '+esc(e.start)+' · '+dt.getFullYear()+'</div>':'')+(e.place?'<div class="l">📍 '+esc(e.place)+'</div><div class="l"><a href="'+mapUrl(e.place)+'" target="_blank" rel="noopener">Open in Google Maps</a> · <a href="#" data-q="'+esc(e.place)+'" onclick="toggleMap(this);return false">Show map</a></div><div></div>':'')+'</div><span class="evph">'+esc((PHASE[e.phase]||[e.phase])[0])+'</span></div>';
  if(cd)h+='<div class="evcd"><div class="lb">⏳ '+esc(cd.lbl)+'</div>'+cdTiles(cd.at)+'</div>';
  h+='<div class="evb">'+(e.info?'<p style="white-space:pre-wrap;font-size:14px;margin:0 0 8px">'+esc(e.info)+'</p>':'')+priceTiles(e,d.tier);
- if(b){h+='<div class="booked"><h3>✅ You\'re booked</h3>'+whoList(e,b)+'<div class="kv" style="margin-top:10px"><b>Entry</b><div>'+eur(b.entry)+'</div>'+(e.meal&&e.meal.on?'<b>Food</b><div>'+eur(b.food)+'</div>':'')+(b.discount?'<b>Discount</b><div>−'+eur(b.discount)+'</div>':'')+'<b>Total</b><div><b>'+eur(b.total)+'</b> '+bstPill(b.pay.status)+'</div>'+(b.pay.paid?'<b>Paid</b><div>'+eur(b.pay.paid)+'</div>':'')+'</div>';
+ if(b){var all=S.ev.people||[],ids=(b.who||[]).map(function(w){return w.id}),miss=all.filter(function(p){return ids.indexOf(p.id)<0}),part=miss.length&&all.length;
+  h+='<div class="booked'+(part?' part':'')+'"><h3>'+(part?'✅ Booked: '+(all.length-miss.length)+' of '+all.length+' from your membership':all.length?'✅ Your whole family is booked':'✅ You\'re booked')+'</h3>';
+  if(part&&e.phase==='Open')h+='<div style="margin:-2px 0 10px;font-size:14px">Is the rest of your family not joining us? <span class="muted">('+miss.map(function(p){return esc(p.name.split(' ')[0])}).join(', ')+')</span><div style="margin-top:6px"><button class="btn gold sm" onclick="bookForm(\''+e.id+'\')">+ Add family members</button></div></div>';
+  h+=whoList(e,b)+'<div style="margin-top:10px">'+priceSum(e,b.lines,d.tier,S.ev.mtype,b)+'</div><div style="margin-top:6px">'+bstPill(b.pay.status)+(b.pay.paid?' <span class="muted">paid '+eur(b.pay.paid)+'</span>':'')+'</div>';
   if(b.pay.open>0&&!b.pay.waiting&&e.phase!=='Cancelled')h+=evPayBox(e,b);
   if(b.pay.waiting)h+='<div class="info">Thank you – your payment screenshot is with the Sangam team for a check.</div>';
   h+=b.code?'<div style="text-align:center;margin-top:10px"><div class="qr" data-q="ERHSG:'+esc(b.code)+'" style="display:inline-block"></div><div class="muted" style="margin-top:4px">🎟️ Your entry ticket – show this QR code at the entry</div></div>':'<div class="qrlock">🔒 Your entry QR code appears here once your payment is confirmed.</div>';
