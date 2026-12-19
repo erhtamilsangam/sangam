@@ -58,7 +58,9 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 .evdt .m{font-size:11px;font-weight:700;text-transform:uppercase;color:#a84a8c;letter-spacing:.5px}.evdt .d{font-size:26px;font-weight:800;line-height:1}.evdt .w{font-size:11px;color:#5b6180}
 .evh h2{color:#fff;margin:0 0 4px;font-size:20px}.evh .l{font-size:13px;opacity:.95;margin:2px 0}.evh a{color:#ffe08a}
 .evph{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700}
-.evcd{background:#fff4d6;color:#7a4f00;padding:9px 16px;font-size:13px;display:flex;gap:6px;align-items:center}.evcd b{font-size:15px}
+.evcd{background:linear-gradient(180deg,#fff4d6,#ffe9b0);color:#7a4f00;padding:12px 16px 14px;text-align:center}.evcd .lb{font-size:13px;font-weight:700;letter-spacing:.3px;margin-bottom:8px}
+.cdt{display:flex;gap:8px;justify-content:center}.cdt div{background:#2b3990;color:#fff;border-radius:10px;min-width:62px;padding:8px 4px 6px;box-shadow:0 3px 8px rgba(43,57,144,.25)}.cdt b{display:block;font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.cdt span{font-size:10px;text-transform:uppercase;opacity:.85;letter-spacing:.5px}
+.qrlock{background:#f6f7fc;border:1px dashed #c5cae0;border-radius:12px;padding:14px;text-align:center;color:#5b6180;font-size:13px;margin-top:10px}
 .evb{padding:14px 16px 16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
 .tile{background:#f6f7fc;border:1px solid #e6e9f5;border-radius:12px;padding:10px}.tile .a{font-weight:700;color:#2b3990;font-size:13px;margin-bottom:4px}.tile .r{display:flex;justify-content:space-between;font-size:13px;margin:2px 0}.tile .r b{font-weight:700}
@@ -74,7 +76,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-18o';
+var APPV='2026-12-19a';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -340,7 +342,9 @@ function evPrice(cfg,lines,tier,mt){return evPriceCore(cfg,lines,tier,mt||'')}
 function pad2(n){return ('0'+n).slice(-2)}
 function cdText(iso){var t=new Date(iso.length===10?iso+'T00:00':iso).getTime()-Date.now();if(t<=0)return '';var d=Math.floor(t/864e5),h=Math.floor(t%864e5/36e5),m=Math.floor(t%36e5/6e4),s=Math.floor(t%6e4/1e3);return (d?d+'d ':'')+pad2(h)+':'+pad2(m)+':'+pad2(s)}
 function countdown(e){if(e.phase==='Scheduled'&&e.regOpen)return {lbl:'Registration opens in',at:e.regOpen};if(e.phase==='Open'&&e.regClose)return {lbl:'Registration closes in',at:e.regClose};if(e.phase==='Open'||e.phase==='Closed')return {lbl:'Event begins in',at:e.date+'T'+(e.start||'00:00')};return null}
-setInterval(function(){[].forEach.call(document.querySelectorAll('[data-cd]'),function(x){var t=cdText(x.getAttribute('data-cd'));x.textContent=t||'now'})},1000);
+function cdParts(iso){var t=Math.max(0,new Date(iso.length===10?iso+'T00:00':iso).getTime()-Date.now());return [Math.floor(t/864e5),Math.floor(t%864e5/36e5),Math.floor(t%36e5/6e4),Math.floor(t%6e4/1e3)]}
+function cdTiles(iso){var p=cdParts(iso),l=['days','hours','min','sec'];return '<div class="cdt" data-cdt="'+esc(iso)+'">'+p.map(function(v,i){return '<div><b>'+(i?pad2(v):v)+'</b><span>'+l[i]+'</span></div>'}).join('')+'</div>'}
+setInterval(function(){[].forEach.call(document.querySelectorAll('[data-cd]'),function(x){var t=cdText(x.getAttribute('data-cd'));x.textContent=t||'now'});[].forEach.call(document.querySelectorAll('[data-cdt]'),function(x){var p=cdParts(x.getAttribute('data-cdt')),b=x.querySelectorAll('b');for(var i=0;i<4;i++)if(b[i])b[i].textContent=i?pad2(p[i]):p[i]})},1000);
 function fdt(iso){if(!iso)return '';var x=new Date(iso);return x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+pad2(x.getHours())+':'+pad2(x.getMinutes())}
 function linesText(cfg,lines,meal){return (cfg.groups||[]).filter(function(g){return lines[g.id]}).map(function(g){var l=lines[g.id],n=(l.v||0)+(l.n||0)+(l.x||0);return n+' × '+esc(g.label)+(meal&&meal.on?' <span class="muted">('+[l.v?l.v+' veg':'',l.n?l.n+' non-veg':'',l.x?l.x+' no meal':''].filter(String).join(', ')+')</span>':'')}).join('<br>')}
 
@@ -521,12 +525,12 @@ function whoList(e,b){var ppl={},gl={},ml={v:'🥗 Veg',n:'🍗 Non-veg',x:'No m
  return rows.map(function(r){return '<div class="who"><span><b>'+esc(r[0])+'</b> <span class="g">'+esc(r[1]||'')+'</span></span><span class="g">'+(e.meal&&e.meal.on?ml[r[2]]:'')+'</span></div>'}).join('')}
 function evCard(e,d){var cd=countdown(e),b=e.mine,dt=new Date(e.date+'T12:00:00'),h='<div class="evc"><div class="evh"><div class="evdt"><div class="m">'+MON[dt.getMonth()]+'</div><div class="d">'+dt.getDate()+'</div><div class="w">'+WD[dt.getDay()]+'</div></div><div style="flex:1;padding-right:70px"><h2>'+esc(e.title)+'</h2>'+
   (e.start?'<div class="l">🕙 '+esc(e.start)+' · '+dt.getFullYear()+'</div>':'')+(e.place?'<div class="l">📍 '+esc(e.place)+'</div><div class="l"><a href="'+mapUrl(e.place)+'" target="_blank" rel="noopener">Open in Google Maps</a> · <a href="#" data-q="'+esc(e.place)+'" onclick="toggleMap(this);return false">Show map</a></div><div></div>':'')+'</div><span class="evph">'+esc((PHASE[e.phase]||[e.phase])[0])+'</span></div>';
- if(cd)h+='<div class="evcd">⏳ '+cd.lbl+' <b class="mono" data-cd="'+esc(cd.at)+'">'+esc(cdText(cd.at))+'</b></div>';
+ if(cd)h+='<div class="evcd"><div class="lb">⏳ '+esc(cd.lbl)+'</div>'+cdTiles(cd.at)+'</div>';
  h+='<div class="evb">'+(e.info?'<p style="white-space:pre-wrap;font-size:14px;margin:0 0 8px">'+esc(e.info)+'</p>':'')+priceTiles(e,d.tier);
  if(b){h+='<div class="booked"><h3>✅ You\'re booked</h3>'+whoList(e,b)+'<div class="kv" style="margin-top:10px"><b>Entry</b><div>'+eur(b.entry)+'</div>'+(e.meal&&e.meal.on?'<b>Food</b><div>'+eur(b.food)+'</div>':'')+(b.discount?'<b>Discount</b><div>−'+eur(b.discount)+'</div>':'')+'<b>Total</b><div><b>'+eur(b.total)+'</b> '+bstPill(b.pay.status)+'</div>'+(b.pay.paid?'<b>Paid</b><div>'+eur(b.pay.paid)+'</div>':'')+'</div>';
   if(b.pay.open>0&&!b.pay.waiting&&e.phase!=='Cancelled')h+=evPayBox(e,b);
   if(b.pay.waiting)h+='<div class="info">Thank you – your payment screenshot is with the Sangam team for a check.</div>';
-  h+='<div style="text-align:center;margin-top:10px"><div class="qr" data-q="ERHSG:'+esc(b.code)+'" style="display:inline-block"></div><div class="muted" style="margin-top:4px">Show this QR code at the entry</div></div>';
+  h+=b.code?'<div style="text-align:center;margin-top:10px"><div class="qr" data-q="ERHSG:'+esc(b.code)+'" style="display:inline-block"></div><div class="muted" style="margin-top:4px">🎟️ Your entry ticket – show this QR code at the entry</div></div>':'<div class="qrlock">🔒 Your entry QR code appears here once your payment is confirmed.</div>';
   if(e.phase==='Open')h+='<div class="row" style="margin-top:10px;justify-content:center"><button class="btn sec sm" onclick="bookForm(\''+e.id+'\')">Change booking</button><button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="cancelBooking(\''+e.id+'\','+(b.pay.paid>0)+')">Cancel booking</button></div>';
   h+='</div>'}
  else if(e.phase==='Open')h+='<button class="bookbtn" style="margin-top:12px" onclick="bookForm(\''+e.id+'\')">Book now</button>'+(e.capacity?'<div class="muted" style="text-align:center;margin-top:6px">'+Math.max(0,e.capacity-e.booked)+' places left</div>':'');
