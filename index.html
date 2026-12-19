@@ -88,6 +88,8 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 .pl-sw{margin-top:12px}.pl-sw button{flex:1;font-size:15px;padding:9px 12px}.tk{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer}.tk input{width:22px;height:22px;margin-top:2px;flex:none}.tk-t{font-weight:600}.tk-done .tk-t{text-decoration:line-through;color:var(--mu)}
 .gbn{background:var(--wab);color:#6b4500;border:2px solid #e8b04a;border-radius:14px;padding:14px 16px;margin-bottom:14px}
 .evct{background:var(--infb);border-radius:10px;padding:8px 12px;font-size:14px;margin:10px 0 4px}
+.booked.due{background:#fff7e6;border-color:#f3c46b}.booked.due h3{color:#a86b00}.booked.chk{background:#eef2fb;border-color:#c5d0ef}.booked.chk h3{color:var(--b)}.payalert{background:#fff;border:1px dashed #e0a030;border-radius:10px;padding:8px 10px;font-size:14px;margin:0 0 10px}
+.paybox{border:2px solid #e0a030;border-radius:12px;padding:10px 12px;margin-top:10px;background:#fff}.paybox h4{margin:0 0 8px;font-size:16px}.payqr{display:flex;gap:12px;align-items:center;margin:10px 0;flex-wrap:wrap}.payqr .qr{flex:none}.payqr>div:last-child{flex:1;min-width:160px}
 </style></head>
 <body>
 <div class="test" id="testbar">Test version – not yet shared with members</div>
@@ -97,7 +99,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-19s';
+var APPV='2026-12-19t';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -190,13 +192,13 @@ function dueCard(h){var due=h.due,b=S.data.bank;if(!due)return '';var open=Math.
  var html='<div class="card"><h2>Membership '+due.year+'</h2>';
  if(waiting)return html+'<p>'+pill('Uploaded')+' Thank you – your payment screenshot is with the Sangam team for a check.</p></div>';
  html+='<div class="pay"><div><div class="kv"><b>Fee</b><div>'+eur(due.fee)+(due.paid?' · paid '+eur(due.paid)+' · <b>open '+eur(open)+'</b>':'')+'</div><b>Reference</b><div class="mono">'+esc(due.reference)+'</div>';
- if(b.iban)html+='<b>Account</b><div>'+esc(b.holder)+'<br><span class="mono">'+esc(b.iban.replace(/(.{4})/g,'$1 ').trim())+'</span>'+(b.bic?'<br><span class="muted">BIC '+esc(b.bic)+'</span>':'')+'</div>';
+ if(b.iban)html+='<b>Account</b><div>'+esc(b.holder)+'<br><span class="mono">'+esc(String(b.iban).replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim())+'</span>'+(b.bic?'<br><span class="muted">BIC '+esc(b.bic)+'</span>':'')+'</div>';
  html+='</div><div class="info">Please use the reference exactly, so we can match your payment.'+(b.paypal?' PayPal: <a href="https://paypal.me/'+encodeURIComponent(b.paypal)+'/'+open+'EUR" target="_blank" rel="noopener">paypal.me/'+esc(b.paypal)+'</a> (Friends &amp; Family, reference in the note).':'')+'</div>';
  if(!b.iban&&!b.paypal)html+='<div class="note">Payment details are not set up yet.</div>';
  html+='<h3>After paying: upload the screenshot</h3><div class="row"><select id="pm"><option value="bank">Bank transfer</option>'+(b.paypal?'<option value="paypal">PayPal</option>':'')+'</select><input type="file" id="pf" accept="image/*,application/pdf"><button class="btn" onclick="upPay()">Send</button></div></div>';
- if(b.iban)html+='<div style="text-align:center"><div id="qr" data-p="'+esc(epc(b,open,due.reference))+'"></div><div class="muted" style="margin-top:4px">Scan with your banking app</div></div>';
+ if(b.iban)html+='<div style="text-align:center"><div id="qr" data-p="'+esc(epc(b,open,due.reference))+'"></div><div style="margin-top:6px;font-weight:600">📱 Scan this code with your banking app</div><div class="muted" style="font-size:13px">“Scan &amp; transfer” / QR code / GiroCode – IBAN, amount and reference are filled in automatically.</div></div>';
  return html+'</div></div>'}
-function epc(b,amt,ref){return ['BCD','002','1','SCT',b.bic||'',b.holder,b.iban,'EUR'+Number(amt).toFixed(2),'','',ref].join('\n')}
+function epc(b,amt,ref){return ['BCD','002','1','SCT',String(b.bic||'').replace(/\s/g,''),b.holder,String(b.iban||'').replace(/\s/g,''),'EUR'+Number(amt).toFixed(2),'','',ref].join('\n')}
 function drawQR(){var q=$('qr');if(q&&window.QRCode)new QRCode(q,{text:q.getAttribute('data-p'),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}
 function editMine(id){var p=S.data.household.people.filter(function(x){return x.id===id})[0];
  openM('<h2>Edit</h2><label class="f">Name</label><input id="en" value="'+esc(p.name)+'"><label class="f">Year of birth</label><input id="ed" type="number" inputmode="numeric" min="1900" max="'+S.data.year+'" placeholder="e.g. 1985" value="'+esc(p.birthYear)+'">'+(p.kind==='adult'?'<label class="f">WhatsApp</label><input id="ew" value="'+esc(p.whatsapp)+'" placeholder="+49 …">':'')+
@@ -374,9 +376,9 @@ function priceTable(e,tier){var m=e.meal||{},fo=m.mode!=='none'&&m.on!==false&&(
  if(rs.length)h+='<p class="muted" style="font-size:12px">Discounts: '+rs.map(function(r){return esc(ruleText(r,e))}).join(' · ')+(rs.length>1?(e.stack?' (all apply)':' (the biggest one applies)'):'')+'</p>';
  return h}
 function discText(){return ''}
-function evPayBox(e,b){var bk=S.data.bank,open=b.pay.open,h='<div class="info" style="margin-top:8px"><b>To pay: '+eur(open)+'</b> · reference <span class="mono">'+esc(b.reference)+'</span>'+(bk.iban?'<br>'+esc(bk.holder)+' · <span class="mono">'+esc(bk.iban.replace(/(.{4})/g,'$1 ').trim())+'</span>':'')+(bk.paypal?'<br>PayPal: <a href="https://paypal.me/'+encodeURIComponent(bk.paypal)+'/'+open+'EUR" target="_blank" rel="noopener">paypal.me/'+esc(bk.paypal)+'</a>':'')+'</div>';
- if(bk.iban)h+='<div class="qr" data-q="'+esc(epc(bk,open,b.reference))+'" style="margin:6px 0"></div>';
- return h+'<div class="row"><select id="epm'+e.id+'"><option value="bank">Bank transfer</option>'+(bk.paypal?'<option value="paypal">PayPal</option>':'')+'</select><input type="file" id="epf'+e.id+'" accept="image/*,application/pdf"><button class="btn sm" onclick="evUp(\''+e.id+'\')">Send screenshot</button></div>'}
+function evPayBox(e,b){var bk=S.data.bank,open=b.pay.open,h='<div class="paybox"><h4>💳 How to pay '+eur(open)+'</h4><div class="info" style="margin-top:0"><b>To pay: '+eur(open)+'</b> · reference <span class="mono">'+esc(b.reference)+'</span>'+(bk.iban?'<br>'+esc(bk.holder)+' · <span class="mono">'+esc(String(bk.iban).replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim())+'</span>':'')+(bk.paypal?'<br>PayPal: <a href="https://paypal.me/'+encodeURIComponent(bk.paypal)+'/'+open+'EUR" target="_blank" rel="noopener">paypal.me/'+esc(bk.paypal)+'</a>':'')+'</div>';
+ if(bk.iban)h+='<div class="payqr"><div class="qr" data-q="'+esc(epc(bk,open,b.reference))+'"></div><div><b>📱 Pay by bank transfer: scan this code with your banking app</b><div class="muted" style="font-size:13px;margin-top:4px">In your banking app choose “scan &amp; transfer” / “QR code” / GiroCode. IBAN, amount and reference are filled in automatically – just confirm.</div><div class="muted" style="font-size:12px;margin-top:4px">This code is for <b>payment only</b> – it is not your entry ticket.</div></div></div>';
+ return h+'<div style="font-size:13px;font-weight:600;margin:10px 0 4px">After paying, send us the screenshot:</div><div class="row"><select id="epm'+e.id+'"><option value="bank">Bank transfer</option>'+(bk.paypal?'<option value="paypal">PayPal</option>':'')+'</select><input type="file" id="epf'+e.id+'" accept="image/*,application/pdf"><button class="btn sm" onclick="evUp(\''+e.id+'\')">Send screenshot</button></div></div>'}
 function drawQRs(){if(!window.QRCode)return;[].forEach.call(document.querySelectorAll('.qr[data-q]'),function(q){if(q._d)return;q._d=1;new QRCode(q,{text:q.getAttribute('data-q'),width:150,height:150,correctLevel:QRCode.CorrectLevel.M})})}
 function evUp(id){fileData($('epf'+id).files[0],function(data){api('evUploadPayment',id,{method:$('epm'+id).value,data:data}).then(function(d){S.ev=d;drawEvents();toast('✅ Sent – thank you')},function(){})})}
 function cancelBooking(id,paid){if(!confirm(paid?'Cancel this booking? The money you paid goes back by the same payment method after the Finance admin approves it.':'Cancel this booking?'))return;api('evCancelBooking',id).then(function(d){S.ev=d;drawEvents();toast('Booking cancelled')},function(){})}
@@ -559,12 +561,13 @@ function evCard(e,d){var cd=countdown(e),b=e.mine,dt=new Date(e.date+'T12:00:00'
  if(cd)h+='<div class="evcd"><div class="lb">⏳ '+esc(cd.lbl)+'</div>'+cdTiles(cd.at)+'</div>';
  h+='<div class="evb">'+(e.info?'<p style="white-space:pre-wrap;font-size:14px;margin:0 0 8px">'+esc(e.info)+'</p>':'')+priceTiles(e,d.tier)+(e.contact?'<div class="evct">❓ Questions about registration? Contact <b>'+esc(e.contact.name||'')+'</b>'+(e.contact.phone?' · <a href="tel:'+esc(e.contact.phone)+'">'+esc(e.contact.phone)+'</a>':'')+(e.contact.phone?' · <a href="https://wa.me/'+esc(String(e.contact.phone).replace(/[^0-9]/g,'').replace(/^0+/,''))+'" target="_blank" rel="noopener">WhatsApp</a>':'')+(e.contact.email?' · <a href="mailto:'+esc(e.contact.email)+'">'+esc(e.contact.email)+'</a>':'')+'</div>':'');
  if(b){var all=S.ev.people||[],ids=(b.who||[]).map(function(w){return w.id}),miss=all.filter(function(p){return ids.indexOf(p.id)<0}),part=miss.length&&all.length;
-  h+='<div class="booked'+(part?' part':'')+'"><h3>'+(part?'✅ Booked: '+(all.length-miss.length)+' of '+all.length+' from your membership':all.length?'✅ Your whole family is booked':'✅ You\'re booked')+'</h3>';
+  var ps=b.pay.status,okP=!!b.code,chk=b.pay.waiting&&!okP,cls=okP?'':chk?' chk':' due',fam=part?'Booked: '+(all.length-miss.length)+' of '+all.length+' from your membership':all.length?'Your whole family is booked':'You are booked';
+  h+='<div class="booked'+cls+'"><h3>'+(okP?'✅ '+fam+' – paid':chk?'🔎 '+fam+' – payment is being checked':'⏳ '+fam+' – payment open')+'</h3>'+(!okP&&!chk&&e.phase!=='Cancelled'?'<div class="payalert">Your places are reserved. Please pay <b>'+eur(b.pay.open)+'</b> – your entry ticket (QR code) appears here as soon as the payment is confirmed.</div>':'');
   if(part&&e.phase==='Open')h+='<div style="margin:-2px 0 10px;font-size:14px">Is the rest of your family not joining us? <span class="muted">('+miss.map(function(p){return esc(p.name.split(' ')[0])}).join(', ')+')</span><div style="margin-top:6px"><button class="btn gold sm" onclick="bookForm(\''+e.id+'\')">+ Add family members</button></div></div>';
   h+=whoList(e,b)+'<div style="margin-top:10px">'+priceSum(e,b.lines,d.tier,S.ev.mtype,b)+'</div><div style="margin-top:6px">'+bstPill(b.pay.status)+(b.pay.paid?' <span class="muted">paid '+eur(b.pay.paid)+'</span>':'')+'</div>';
   if(b.pay.open>0&&!b.pay.waiting&&e.phase!=='Cancelled')h+=evPayBox(e,b);
   if(b.pay.waiting)h+='<div class="info">Thank you – your payment screenshot is with the Sangam team for a check.</div>';
-  h+=b.code?'<div style="text-align:center;margin-top:10px"><div class="qr" data-q="ERHSG:'+esc(b.code)+'" style="display:inline-block"></div><div class="muted" style="margin-top:4px">🎟️ Your entry ticket – show this QR code at the entry</div></div>':'<div class="qrlock">🔒 Your entry QR code appears here once your payment is confirmed.</div>';
+  h+=b.code?'<div style="text-align:center;margin-top:10px"><div class="qr" data-q="ERHSG:'+esc(b.code)+'" style="display:inline-block"></div><div style="margin-top:6px;font-weight:700">🎟️ Your entry ticket</div><div class="muted" style="font-size:13px">Show this QR code at the entrance. (Not for payment – you have already paid.)</div></div>':'<div class="qrlock">🔒 Your entry QR code appears here once your payment is confirmed.</div>';
   if(e.phase==='Open')h+='<div class="row" style="margin-top:10px;justify-content:center"><button class="btn sec sm" onclick="bookForm(\''+e.id+'\')">Change booking</button><button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="cancelBooking(\''+e.id+'\','+(b.pay.paid>0)+')">Cancel booking</button></div>';
   h+='</div>'}
  else if(e.phase==='Open')h+='<button class="bookbtn" style="margin-top:12px" onclick="bookForm(\''+e.id+'\')">Book now</button>'+(e.capacity?'<div class="muted" style="text-align:center;margin-top:6px">'+Math.max(0,e.capacity-e.booked)+' places left</div>':'');
