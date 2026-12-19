@@ -93,7 +93,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-19k';
+var APPV='2026-12-19l';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -626,7 +626,7 @@ function fBar(v,max,col){var p=max>0?Math.max(2,Math.round(v*100/max)):0;return 
 function rcpt(id){api('finReceipt',id).then(function(r){var u='data:'+r.type+';base64,'+r.data;openM(/pdf/.test(r.type)?'<iframe src="'+u+'" style="width:100%;height:70vh;border:0"></iframe><button class="btn sec" onclick="closeM()">Close</button>':'<img class="shot" src="'+u+'"><div class="row" style="margin-top:10px"><button class="btn sec" onclick="closeM()">Close</button></div>')},function(){})}
 
 function vFinance(){S.finTab=S.finTab||'overview';$('app').innerHTML='<div class="spin">Loading…</div>';
- api('finSetup').then(function(st){S.fset=st;S.finYear=S.finYear||Math.max(S.data.year,+st.start.slice(0,4));var t=[['overview','Overview'],['entries','Entries'],['open','Open items'],['reports','Reports'],['apppay','App payments']];if(st.finance)t.push(['setup','Setup']);
+ api('finSetup').then(function(st){S.fset=st;S.finYear=S.finYear||Math.max(S.data.year,+st.start.slice(0,4));var t=[['overview','Overview'],['entries','Manual expenses / income & other items'],['open','Open items'],['reports','Reports'],['apppay','App payments']];if(st.finance)t.push(['setup','Setup']);
   var h='<div class="rg-f fin-tabs">'+t.map(function(x){return '<button class="'+(S.finTab===x[0]?'on':'')+'" onclick="S.finTab=\''+x[0]+'\';vFinance()">'+x[1]+'</button>'}).join('')+'</div><div id="fin"><div class="spin">Loading…</div></div>';
   $('app').innerHTML=h;({overview:finOv,entries:finList,open:finOpen,reports:finReports,apppay:finAppPay,setup:finSetupV}[S.finTab]||finOv)()},function(){})}
 function yearPick(){var y=[],s0=+S.fset.start.slice(0,4);for(var i=Math.max(S.data.year,s0);i>=s0;i--)y.push(i);if(y.indexOf(S.finYear)<0)y.push(S.finYear);
@@ -649,7 +649,7 @@ function finOv(){api('finOverview',S.finYear).then(function(o){S.fov=o;var u=S.d
 
 /* ---- entries list ---- */
 function finList(){S.ff=S.ff||{};var f=S.ff;api('finEntries',{year:S.finYear,type:f.type||'',event:f.event||'',status:f.status||'',area:f.area||''}).then(function(L){S.fents=L;
- var h='<div class="rg-hd" style="margin-bottom:10px"><h2 style="margin:0">Entries</h2><div class="row">'+yearPick()+'<button class="btn sm" onclick="finNew()">+ New entry</button></div></div>';
+ var h='<div class="rg-hd" style="margin-bottom:10px"><h2 style="margin:0">Manual expenses / income & other items</h2><div class="row">'+yearPick()+'<button class="btn sm" onclick="finNew()">+ New entry</button></div></div>';
  h+='<div class="row" style="gap:6px;margin-bottom:10px"><select onchange="S.ff.type=this.value;finList()"><option value="">All types</option>'+Object.keys(FTYPES).map(function(k){return '<option value="'+k+'"'+(f.type===k?' selected':'')+'>'+FTYPES[k][0]+'</option>'}).join('')+'</select>'+
   '<select onchange="S.ff.event=this.value;finList()"><option value="">All events + general</option>'+S.fset.events.map(function(e){return '<option value="'+e.id+'"'+(f.event===e.id?' selected':'')+'>'+esc(e.title)+' – '+fd(e.date)+'</option>'}).join('')+'</select>'+(S.fset.finance?'<select onchange="S.ff.area=this.value;finList()"><option value="">All tax areas</option>'+Object.keys(FAREA).map(function(k){return '<option value="'+k+'"'+(f.area===k?' selected':'')+'>'+FAREA[k]+'</option>'}).join('')+'</select>':'')+'</div>';
  h+=L.length?L.map(finRow).join(''):'<div class="card"><p class="muted">No entries yet. Income and refunds of memberships and event bookings paid in the app are counted automatically – see “App payments”.</p></div>';
