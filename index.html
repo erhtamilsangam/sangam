@@ -93,7 +93,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-19i';
+var APPV='2026-12-19j';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -617,7 +617,7 @@ function rgBk(){var e=S.ea.event,m=e.meal||{},f=S.rgF||'all',L=(S.rgLatest||[]).
 /* ================= FINANCE (19 Dec 2026) ================= */
 var FTYPES={expense:['Expense','💸'],income:['Income','💰'],transfer:['Transfer between accounts','🔁'],deposit:['Deposit (e.g. hall)','🔒'],advance:['Cash advance to a volunteer','👛'],expected:['Expected income (grant, sponsor)','⏳']};
 var FACC={bank:'Bank',paypal:'PayPal',cash:'Cash box'};
-var FAREA={ideell:'Non-profit',vv:'Asset management',zweck:'Purpose-related',wgb:'Commercial'};
+var FAREA={ideell:'Non-profit (ideeller Bereich)',vv:'Asset management (Vermögensverwaltung)',zweck:'Purpose-related (Zweckbetrieb)',wgb:'Commercial (wirtschaftlicher Geschäftsbetrieb)'};
 function fPill(s){var c={Booked:'p-ok',Approved:'p-b',Reimbursed:'p-ok',Paid:'p-ok',Submitted:'p-wa','Open bill':'p-wa',Open:'p-wa',Expected:'p-wa',Rejected:'p-no',Cancelled:'p-in',Returned:'p-ok',Settled:'p-ok',Received:'p-ok'}[s]||'p-in';
  var t={Submitted:'Waiting for approval',Approved:'Approved – to pay back',Reimbursed:'Paid back','Open bill':'Bill to pay',Open:'Open',Expected:'Expected'}[s]||s;return '<span class="pill '+c+'">'+esc(t)+'</span>'}
 function fSign(x){return x.type==='expense'||x.type==='deposit'||x.type==='advance'?'−':x.type==='transfer'?'':'+'}
