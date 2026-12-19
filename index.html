@@ -89,7 +89,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-19g';
+var APPV='2026-12-19h';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -566,6 +566,8 @@ function evCard(e,d){var cd=countdown(e),b=e.mine,dt=new Date(e.date+'T12:00:00'
  return h+'</div></div>'}
 
 /* auto-update: GitHub lets browsers keep the page up to 10 minutes; check for a newer version and reload */
+/* keep the address clean: ?v=… is only used once to load a fresh copy */
+try{if(/[?&]v=/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
 function checkUpdate(){fetch(location.pathname.replace(/[^\/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var APPV='([^']+)'/);
  var tried='';try{tried=sessionStorage.getItem('erhsg_upd')||''}catch(e){}
  if(m&&m[1]>APPV&&tried!==m[1]&&!$('modal').style.display.match(/flex/)){try{sessionStorage.setItem('erhsg_upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(function(){})}
