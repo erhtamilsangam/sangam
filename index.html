@@ -85,6 +85,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 .sig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-top:50px}.sig div{border-top:1px solid #999;padding-top:6px;font-size:12px;color:var(--mu)}
 @media print{body *{visibility:hidden}#gbm,#gbm *{visibility:visible}#gbm{position:absolute;left:0;top:0;width:100%;box-shadow:none}.noprint{display:none!important}}
 .pl-sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:6px}@media(max-width:600px){.pl-sc{grid-template-columns:1fr}.pl-s{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}.pl-s .rg-l,.pl-s .pl-n{grid-column:1/-1}.pl-t{border-top:0;padding-top:0;margin-top:4px}}.pl-s{background:#fff;border-radius:12px;padding:10px;box-shadow:0 2px 8px rgba(30,40,90,.06);font-size:13px}.pl-r{display:flex;justify-content:space-between;margin-top:4px}.pl-t{border-top:1px solid var(--ln);padding-top:4px}.pl-n{margin-top:6px;font-size:12px;font-weight:600;border-radius:8px;padding:5px 6px}.pl-n.ok{background:var(--okb);color:var(--ok)}.pl-n.no{background:var(--nob);color:var(--no)}.pl-n.wa{background:var(--wab);color:var(--wa)}
+.pl-sw{margin-top:12px}.pl-sw button{flex:1;font-size:15px;padding:9px 12px}.tk{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer}.tk input{width:22px;height:22px;margin-top:2px;flex:none}.tk-t{font-weight:600}.tk-done .tk-t{text-decoration:line-through;color:var(--mu)}
 </style></head>
 <body>
 <div class="test" id="testbar">Test version – not yet shared with members</div>
@@ -94,7 +95,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-19n';
+var APPV='2026-12-19o';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -834,6 +835,8 @@ function sgn(v){return (v<0?'−':'+')+eur(Math.abs(v))}
 function planDraw(){var d=S.pl,e=d.event,p=d.plan,tk=d.ticket,items=d.items,costs=items.filter(function(x){return x.kind!=='income'}),incs=items.filter(function(x){return x.kind==='income'});
  var nq=costs.filter(function(x){return x.status==='Quoted'||x.status==='Booked'}).length,nc=costs.filter(function(x){return x.status!=='Dropped'}).length;
  var h=planPick(e.id)+'<div class="rg-hero"><div><div class="rg-k">Planner</div><h2>'+esc(e.title)+'</h2><div class="rg-m">📅 '+fd(e.date)+(e.capacity?' · capacity '+e.capacity:'')+' · '+nq+' of '+nc+' costs quoted or booked</div>'+(p.updated?'<div class="rg-m">Last change '+esc(p.updated)+' · '+esc(p.updatedBy)+'</div>':'')+'</div><div class="rg-when"><span class="pill '+(p.status==='Agreed'?'p-ok':'p-wa')+'">'+(p.status==='Agreed'?'✅ Agreed by board':'Draft plan')+'</span></div></div>';
+ var T=d.tasks||[],tdn=T.filter(function(x){return x.status==='Done'}).length;h+='<div class="rg-f pl-sw">'+[['money','💶 Money'],['tasks','✅ Tasks'+(T.length?' ('+tdn+'/'+T.length+')':'')]].map(function(x){return '<button class="'+((S.plView||'money')===x[0]?'on':'')+'" onclick="S.plView=\''+x[0]+'\';planDraw()">'+x[1]+'</button>'}).join('')+'</div>';
+ if(S.plView==='tasks'){$('app').innerHTML=h+planTasksView();return}
  // assumptions
  h+='<div class="card" style="margin-top:12px"><div class="rg-hd"><h3>Assumptions</h3><button class="btn sec sm" onclick="planSet()">✏️ Change</button></div><div class="kv"><b>Expected people</b><div>'+(p.expected||'<span style="color:var(--no)">not set</span>')+'</div><b>Typical booking</b><div>'+(tk.size?e.groups.filter(function(g){return p.typical[g.id]}).map(function(g){return p.typical[g.id]+' × '+esc(g.label)}).join(', '):'<span style="color:var(--no)">not set</span>')+'</div><b>Members / non-members</b><div>'+p.memberPct+' % / '+(100-p.memberPct)+' %</div>'+(e.meal?'<b>Veg / non-veg</b><div>'+p.vegPct+' % / '+(100-p.vegPct)+' %</div>':'')+'<b>Ticket income per person</b><div><b>'+eur(tk.perPerson)+'</b> <span class="muted" style="font-size:12px">(typical booking: member '+eur(tk.member)+', non-member '+eur(tk.non)+')</span></div><b>Sangam contributes</b><div><b>'+(p.contribution!=null?eur(p.contribution):'<span style="color:var(--wa)">not decided</span>')+'</b></div></div><p class="muted" style="font-size:12px;margin-bottom:0">Ticket prices come from the event\'s price setup (Events → Manage events → Edit), including discount rules.</p></div>';
  // scenarios
@@ -871,6 +874,38 @@ function planItem(id,kind){var x=id?S.pl.items.filter(function(i){return i.id===
  S.fset?go(S.fset):api('finSetup').then(function(st){S.fset=st;go(st)},function(){})}
 function planItemSave(id,kind){api('planItemSave',{id:id,event:S.pl.event.id,kind:kind,title:$('pit').value,cat:$('pic').value,amount:$('pia').value,mode:$('pim').value,owner:$('pio').value,status:$('pis').value,note:$('pin').value}).then(function(d){S.pl=d;closeM();planDraw();toast('✅ Saved')},function(){})}
 function planCmt(id){var t=$('pcm').value;if(!t.trim()){toast('Please write a comment');return}api('planComment',id,t).then(function(d){S.pl=d;planDraw();planItem(id);toast('💬 Added')},function(){})}
+
+/* ---- planner: tasks (who does what) ---- */
+var TSTAT={Open:'p-in','In progress':'p-b',Done:'p-ok',Stuck:'p-no'};
+function planTasksView(){var d=S.pl,T=d.tasks,t=d.today,g=S.tkGroup||'area',done=T.filter(function(x){return x.status==='Done'}).length,over=T.filter(function(x){return x.status!=='Done'&&x.due&&x.due<t});
+ var h='<div class="card" style="margin-top:12px"><div class="rg-hd"><h3>Tasks <span class="rg-cnt">'+done+' of '+T.length+' done</span></h3><button class="btn sm" onclick="taskForm(\'\')">+ Task</button></div>'+rgBar(done,T.length||1,'var(--ok)')+
+  (over.length?'<div class="info" style="background:var(--nob);color:var(--no);margin-top:10px">⏰ '+over.length+' task'+(over.length>1?'s are':' is')+' overdue</div>':'')+
+  '<div class="rg-f" style="margin-top:12px">'+[['area','By area'],['owner','By person'],['due','By date'],['open','Not done']].map(function(x){return '<button class="'+(g===x[0]?'on':'')+'" onclick="S.tkGroup=\''+x[0]+'\';planDraw()">'+x[1]+'</button>'}).join('')+'</div>'+
+  '<button class="btn sec sm" onclick="taskCopy()">📋 Copy tasks from another event</button></div>';
+ if(!T.length){h+='<div class="card"><p class="muted">No tasks yet. Add them one by one, or copy the list of an earlier event (e.g. last year\'s) – due dates move with the event date.</p></div>';return h}
+ var L=g==='open'?T.filter(function(x){return x.status!=='Done'}):T,key=function(x){return g==='owner'?(x.owner||'– nobody yet –'):g==='due'?(x.due?fd(x.due):'– no date –'):g==='open'?'Not done':(x.area||'– no area –')},grp={},ord=[];
+ L.forEach(function(x){var k=key(x);if(!grp[k]){grp[k]=[];ord.push(k)}grp[k].push(x)});
+ if(g==='owner'||g==='area')ord.sort(function(a,b){return a.indexOf('–')===0?1:b.indexOf('–')===0?-1:a.localeCompare(b)});
+ ord.forEach(function(k){var G=grp[k],dn=G.filter(function(x){return x.status==='Done'}).length;
+  h+='<div class="card"><div class="rg-hd"><h3>'+esc(k)+'</h3><span class="muted" style="font-size:13px">'+dn+'/'+G.length+' done</span></div>'+G.map(function(x){var od=x.status!=='Done'&&x.due&&x.due<t;
+   return '<div class="tk'+(x.status==='Done'?' tk-done':'')+'"><input type="checkbox" '+(x.status==='Done'?'checked':'')+' onclick="event.stopPropagation();taskTick(\''+x.id+'\',this.checked)" aria-label="Done"><div style="flex:1" onclick="taskForm(\''+x.id+'\')"><div class="tk-t">'+esc(x.title)+'</div><div class="muted" style="font-size:12px">'+(g!=='owner'?(x.owner?'👤 '+esc(x.owner):'<span style="color:var(--wa)">👤 nobody yet</span>'):'')+(g!=='area'&&x.area?' · '+esc(x.area):'')+(x.due&&g!=='due'?' · <span style="'+(od?'color:var(--no);font-weight:600':'')+'">📅 '+fd(x.due)+(od?' overdue':'')+'</span>':'')+(x.comments.length?' · 💬 '+x.comments.length:'')+'</div>'+(x.note?'<div class="muted" style="font-size:12px">'+esc(x.note)+'</div>':'')+'</div><span class="pill '+(TSTAT[x.status]||'p-in')+'">'+esc(x.status)+'</span></div>'}).join('')+'</div>'});
+ return h}
+function taskTick(id,on){api('planTaskStatus',id,on?'Done':'Open').then(function(d){S.pl=d;planDraw();toast(on?'✅ Done':'Opened again')},function(){})}
+function taskForm(id){var d=S.pl,x=id?d.tasks.filter(function(t){return t.id===id})[0]:{title:'',area:'',owner:'',due:'',status:'Open',note:'',link:'',comments:[]};
+ var areas=d.taskAreas.concat(d.tasks.map(function(t){return t.area}).filter(function(a){return a&&d.taskAreas.indexOf(a)<0})).filter(function(a,i,s){return s.indexOf(a)===i});
+ openM('<h2>'+(id?'Task':'New task')+'</h2><label class="f">What needs to be done?</label><input id="tkt" value="'+esc(x.title)+'" placeholder="e.g. Book the hall, order banana leaves">'+
+  '<div class="grid2"><div><label class="f">Area</label><input id="tka" list="tkal" value="'+esc(x.area)+'" placeholder="choose or type" style="width:100%"><datalist id="tkal">'+areas.map(function(a){return '<option value="'+esc(a)+'">'}).join('')+'</datalist></div>'+
+  '<div><label class="f">Who?</label><input id="tko" list="tkol" value="'+esc(x.owner)+'" placeholder="name" style="width:100%"><datalist id="tkol">'+d.people.map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist></div>'+
+  '<div><label class="f">Due date</label><input id="tkd" type="date" value="'+esc(x.due)+'" style="width:100%"></div><div><label class="f">Status</label><select id="tks" style="width:100%">'+Object.keys(TSTAT).map(function(s){return '<option'+(x.status===s?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div></div>'+
+  '<label class="f">Linked cost or income item (optional)</label><select id="tkl"><option value="">– none –</option>'+d.items.map(function(i){return '<option value="'+i.id+'"'+(x.link===i.id?' selected':'')+'>'+esc(i.title)+' ('+eur(i.amount)+(i.mode==='perPerson'?'/person':'')+')</option>'}).join('')+'</select>'+
+  '<label class="f">Note</label><input id="tkn" value="'+esc(x.note)+'">'+(x.doneAt?'<p class="muted" style="font-size:12px">Done '+esc(x.doneAt)+' · '+esc(x.doneBy)+'</p>':'')+
+  '<div class="row" style="margin-top:14px"><button class="btn" onclick="taskSave(\''+(id||'')+'\')">Save</button><button class="btn sec" onclick="closeM()">Close</button></div>'+
+  (id?'<h3 style="margin-top:20px">Discussion</h3>'+(x.comments.length?x.comments.map(function(c){return '<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="muted" style="font-size:12px">'+esc(c.by)+' · '+esc(c.at)+'</div><div>'+esc(c.text)+'</div></div>'}).join(''):'<p class="muted">No comments yet.</p>')+'<textarea id="pcm" rows="2" style="width:100%;margin-top:8px" placeholder="Write a comment for the other admins"></textarea><button class="btn sec sm" style="margin-top:6px" onclick="taskCmt(\''+id+'\')">💬 Add comment</button>':''))}
+function taskSave(id){api('planTaskSave',{id:id,event:S.pl.event.id,title:$('tkt').value,area:$('tka').value,owner:$('tko').value,due:$('tkd').value,status:$('tks').value,link:$('tkl').value,note:$('tkn').value}).then(function(d){S.pl=d;closeM();planDraw();toast('✅ Saved')},function(){})}
+function taskCmt(id){var t=$('pcm').value;if(!t.trim()){toast('Please write a comment');return}api('planComment',id,t).then(function(d){S.pl=d;planDraw();taskForm(id);toast('💬 Added')},function(){})}
+function taskCopy(){var o=S.pl.otherEvents;if(!o.length){toast('No other event has tasks yet');return}
+ openM('<h2>Copy tasks</h2><p class="muted">Tasks are copied as “Open”. Due dates move with the event date (e.g. “3 weeks before”). Tasks with the same title are skipped.</p><label class="f">From which event?</label><select id="tcf">'+o.sort(function(a,b){return String(b.date).localeCompare(String(a.date))}).map(function(e){return '<option value="'+e.id+'">'+esc(e.title)+' – '+fd(e.date)+' ('+e.n+' tasks)</option>'}).join('')+'</select><label style="display:flex;gap:8px;margin-top:12px"><input type="checkbox" id="tco"> Keep who is responsible</label><div class="row" style="margin-top:14px"><button class="btn" onclick="taskCopyGo()">Copy</button><button class="btn sec" onclick="closeM()">Cancel</button></div>')}
+function taskCopyGo(){api('planCopyTasks',S.pl.event.id,$('tcf').value,$('tco').checked).then(function(d){S.pl=d;closeM();S.plView='tasks';planDraw();toast('📋 '+d.copied+' tasks copied')},function(){})}
 
 boot();
 </script>
