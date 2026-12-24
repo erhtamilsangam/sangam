@@ -99,7 +99,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-24a';
+var APPV='2026-12-24b';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -226,12 +226,17 @@ function drawMemTable(){var d=S.cache.hh,q=$('mq').value.toLowerCase().trim(),st
  var L=d.list.filter(function(h){if(st==='active'&&h.status==='Left')return false;if(st!=='active'&&st!=='all'&&h.state!==st)return false;return !q||h.search.indexOf(q)>=0||h.id.toLowerCase().indexOf(q)>=0});
  $('mt').innerHTML='<p class="muted">'+L.length+' membership'+(L.length===1?'':'s')+'</p><div class="tw"><table><tr><th>Membership</th><th>Type</th><th class="n">18+ / under 18</th><th>'+d.year+'</th>'+(d.renewYear!==d.year?'<th>'+d.renewYear+'</th>':'')+'</tr>'+L.map(function(h){
   return '<tr class="cl" onclick="openHH(\''+h.id+'\')"><td>'+esc(h.name)+'<div class="muted mono" style="font-size:11px">'+h.id+(since(h.id)?' · since '+since(h.id):'')+'</div></td><td>'+esc(h.type)+'</td><td class="n">'+h.adults+' / '+h.children+'</td><td>'+pill(h.state)+'</td>'+(d.renewYear!==d.year?'<td>'+(h.next?pill(h.next):'<span class="muted">–</span>')+'</td>':'')+'</tr>'}).join('')+'</table></div>'}
-function openHH(id,nopush){api('adminHousehold',id).then(function(h){S.cache.cur=h;if(!nopush)push({v:'members',hh:id});drawHH()},function(){})}
+function openHH(id,nopush){api('adminHousehold',id).then(function(h){S.cache.cur=h;if(!nopush)push({v:'members',hh:id});drawHH();loadHHSchool(id)},function(){})}
+function loadHHSchool(id){var u=S.data.user||{};if(!(u.admin||u.datasec))return;api('hhSchool',id).then(function(r){var c=$('hhSchool');if(!c||!S.cache.cur||S.cache.cur.id!==id)return;var h='';
+ (r.linked||[]).forEach(function(x){h+='<div class="info" style="margin-top:10px">🏫 <b>ERH Tamil School family</b>'+(x.classes?' · '+esc(x.classes):'')+(x.kids?' · '+x.kids+' student'+(x.kids>1?'s':''):'')+(x.teacher?' · teacher':'')+' <span class="muted" style="font-size:12px">('+(x.confirmed==='auto'?'same email in both apps':'link confirmed by '+esc(x.confirmed))+')</span></div>'});
+ (r.possible||[]).forEach(function(x){h+='<div class="info" style="margin-top:10px;background:var(--infb)">⚠️ Possibly an ERH Tamil School family'+(x.classes?' · '+esc(x.classes):'')+' – the emails differ. Check it in Settings → 🔗 School app sync.</div>'});
+ c.innerHTML=h},function(){})}
 function drawHH(){var h=S.cache.cur,u=S.data.user;
  var html='<div class="card"><div class="row" style="justify-content:space-between"><button class="btn sec sm" onclick="history.back()">← Members</button><span>'+pill(h.state)+' <span class="tag">'+esc(h.type)+'</span> <span class="tag mono">'+esc(h.id)+'</span></span></div>';
  html+='<h2 style="margin-top:12px">Membership of '+esc((h.people.filter(function(p){return p.kind==='adult'})[0]||h.people[0]||{name:h.id}).name)+'</h2>';
  html+='<div class="tw"><table><tr><th>Name</th><th>Year of birth</th><th>Email / WhatsApp</th><th>Roles</th><th></th></tr>'+h.people.map(function(p){
   return '<tr><td>'+esc(p.name)+(p.kind==='adult'?'':' <span class="tag">under 18</span>')+(p.blocked?' <span class="pill p-no">blocked</span>':'')+'<div class="muted mono" style="font-size:11px">'+esc(p.id)+'</div></td><td>'+(p.birthYear?esc(p.birthYear):'<span class="muted">missing</span>')+'</td><td class="muted">'+esc(p.email)+(p.whatsapp?'<br>'+esc(p.whatsapp):'')+'</td><td>'+esc(p.roles||'')+'</td><td class="n"><button class="btn sec sm" onclick="personForm(\''+esc(p.id)+'\')">✏️</button></td></tr>'}).join('')+'</table></div>';
+ if(u.admin||u.datasec)html+='<div id="hhSchool"></div>';
  if(h.status==='Left')html+='<div class="info" style="margin-top:10px;background:var(--infb)">'+(h.anonymisedAt?'🔒 Anonymised on '+fd(h.anonymisedAt)+'. Only money records with the member number are kept.':'Left on '+fd(h.leftAt)+'. Personal data can be anonymised from <b>'+fd(h.anonDue)+'</b> (a data security admin confirms it in Roles & log).'+(u.admin?' <button class="btn sec sm" style="margin-left:6px" onclick="restoreHH()">Undo – membership is active again</button>':''))+'</div>';
  if(h.status!=='Left')html+='<div class="row" style="margin-top:10px"><button class="btn sec sm" onclick="personForm(\'\')">+ Add person</button><button class="btn sec sm" onclick="recordForm()">+ Record payment</button><button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="offboardForm()">Mark as left</button></div>';
  html+='<p class="muted">Updated: '+h.people.map(function(p){return p.updated?esc(p.name.split(' ')[0])+' '+fd(p.updated)+' by '+esc(p.updatedBy):''}).filter(String).slice(0,3).join(' · ')+'</p></div>';
@@ -948,23 +953,27 @@ function guestAnonGo(id,n){if(!confirm('Anonymise all '+n+' guest bookings of th
 
 boot();
 
-/* ---------------- School app sync – step 1: report only (v4.0) ---------------- */
+/* ---------------- School app sync – step 1 report (v4.0) + step 2 confirmed links (v4.1) ---------------- */
 var SYNC_L={match:['✅ Matched','p-ok'],one:['⚠️ Email differs','p-wa'],name:['⚠️ Likely typo','p-wa'],conflict:['⚠️ Unclear','p-no'],none:['➖ Not a member','p-in']};
 function loadSync(){api('syncReport').then(drawSync,function(e){var c=$('syncCard');if(c)c.innerHTML='<h2>🔗 School app sync</h2><p class="muted">'+esc(String(e&&e.message||e))+'</p>'})}
 function syncNowBtn(b){if(b){b.disabled=true;b.textContent='⏳ Syncing…'}api('syncNow').then(function(r){toast('Sync done');drawSync(r)},function(e){if(b){b.disabled=false;b.textContent='🔄 Sync now'}toast(String(e&&e.message||e))})}
+function syncConf(i,on,b){var x=(S.sync.list||[])[i];if(!x)return;if(on&&!confirm('Link the School app family “'+(x.parents||'')+'” ('+(x.classes||'')+') with the Sangam membership '+x.householdId+'?\n\nOnly do this if you are sure it is the same family.'))return;if(b){b.disabled=true}api(on?'syncConfirm':'syncUnconfirm',x.key).then(function(r){toast(on?'Link confirmed':'Link removed');drawSync(r)},function(e){if(b)b.disabled=false;toast(String(e&&e.message||e))})}
 function drawSync(r){var c=$('syncCard');if(!c)return;S.sync=r;var k=r.counts||{},last=(r.log||[])[0];
- var h='<h2>🔗 School app sync</h2><p class="muted">Compares the families of the ERH Tamil School app with the Sangam memberships, by parent email (Gmail dots ignored). <b>Report only – nothing is changed.</b> Children are only counted, never named. Runs with “Sync now”, and every night once the nightly sync is switched on in the School app (Reports → 🔗 Sangam sync).</p>';
+ var h='<h2>🔗 School app sync</h2><p class="muted">Compares the families of the ERH Tamil School app with the Sangam memberships, by parent email (Gmail dots ignored). Families with the same email in both apps are linked automatically. For “email differs” and “likely typo”, an admin checks and presses <b>Confirm link</b>. Memberships, names and emails are never changed. Children are only counted, never named. Runs with “Sync now”, and every night once the nightly sync is switched on in the School app (Reports → 🔗 Sangam sync).</p>';
  if(!r.ready)h+='<p class="muted">⚠️ The sync is not set up yet.</p>';
  h+='<div class="row" style="align-items:center;gap:12px;flex-wrap:wrap"><button class="btn sm" onclick="syncNowBtn(this)">🔄 Sync now</button><span class="muted">'+(last?'Last sync: '+esc(last.at)+' · '+esc(last.dir)+' · '+(last.result==='OK'?'✓':'<b style="color:var(--no)">'+esc(last.result)+'</b>'):'Not synced yet')+'</span></div>';
  h+='<div class="tiles" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0">'+['match','one','name','conflict','none'].map(function(x){return '<div class="card" style="margin:0;padding:10px"><div style="font-size:22px;font-weight:700">'+(k[x]||0)+'</div><div class="muted" style="font-size:13px">'+SYNC_L[x][0]+'</div></div>'}).join('')+'</div>';
  var list=r.list||[],todo=list.filter(function(x){return x.match!=='match'}),ok=list.filter(function(x){return x.match==='match'});
- function row(x){var hh=x.householdId?'<span class="mono">'+esc(x.householdId)+'</span>'+(x.state?' '+pill(x.state):''):'<span class="muted">–</span>';
+ function row(x){var hh=x.householdId?'<span class="mono">'+esc(x.householdId)+'</span>'+(x.state?' '+pill(x.state):''):'<span class="muted">–</span>',i=list.indexOf(x),adm=(S.data.user||{}).admin;
+  if(x.confirmed==='auto')hh+='<div class="muted" style="font-size:12px">✓ linked (same email)</div>';
+  else if(x.confirmed)hh+='<div style="font-size:12px;color:var(--ok)">✓ link confirmed by '+esc(x.confirmed)+'</div>'+(adm?'<button class="btn sec sm" style="margin-top:4px" onclick="syncConf('+i+',0,this)">Undo</button>':'');
+  else if((x.match==='one'||x.match==='name')&&x.householdId)hh+='<div class="muted" style="font-size:12px">not linked yet</div>'+(adm?'<button class="btn sm" style="margin-top:4px" onclick="syncConf('+i+',1,this)">✓ Confirm link</button>':'');
   return '<tr><td><span class="pill '+SYNC_L[x.match][1]+'">'+SYNC_L[x.match][0]+'</span></td><td>'+esc(x.parents||'')+(x.teacher?' <span class="pill p-in">teacher</span>':'')+'</td><td>'+esc(x.classes||'')+'</td><td class="n">'+(x.kids||'')+'</td><td>'+hh+'</td><td class="muted" style="font-size:13px">'+esc(x.detail||'')+'</td></tr>'}
  var head='<tr><th>Result</th><th>Parents (School app)</th><th>Class</th><th class="n">Students</th><th>Sangam membership</th><th>What differs</th></tr>';
  if(todo.length)h+='<h3>To check ('+todo.length+')</h3><div class="tw"><table>'+head+todo.map(row).join('')+'</table></div>';
  if(ok.length)h+='<details style="margin-top:10px"><summary>Show the '+ok.length+' matched families</summary><div class="tw"><table>'+head+ok.map(row).join('')+'</table></div></details>';
  if((r.log||[]).length)h+='<details style="margin-top:10px"><summary>Sync history</summary><table><tr><th>When</th><th>Started by</th><th>Result</th></tr>'+r.log.map(function(l){return '<tr><td>'+esc(l.at)+'</td><td>'+esc(l.dir)+'</td><td>'+esc(l.result)+(l.detail?' <span class="muted">'+esc(l.detail)+'</span>':'')+'</td></tr>'}).join('')+'</table></details>';
- h+='<p class="muted" style="font-size:13px;margin-top:10px">To fix a difference, correct the email in the app where it is wrong (Members → ✏️ here, or in the School app). The next sync shows the result.</p>';
+ h+='<p class="muted" style="font-size:13px;margin-top:10px">Better than confirming: correct the email in the app where it is wrong (Members → ✏️ here, or in the School app) – then the next sync links the family automatically. A confirmed link stays until the family changes.</p>';
  c.innerHTML=h}
 </script>
 </body></html>
