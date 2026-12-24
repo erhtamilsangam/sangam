@@ -100,12 +100,12 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-24f';
+var APPV='2026-12-24g';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
 /* step 3a: one-time entry ticket from the other app (#sso=…), removed from the address bar at once */
-(function(){var m=location.hash.match(/[#&]sso=([^&]+)/);if(m){S.ssoT=decodeURIComponent(m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
+(function(){var m=location.hash.match(/[#&]sso=([^&]+)/),v=location.hash.match(/[#&]ev=(EV\d{1,6})/);if(v)S.openEv=v[1];if(m)S.ssoT=decodeURIComponent(m[1]);if(m||v){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
 
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -341,7 +341,7 @@ function evPriceCore(cfg, lines, tier, mtype, roles) {
     if (!whoOk(r.who)) return;
     var on = r.on || 'entry', base = function(p){ return (on !== 'food' ? p.e : 0) + (on !== 'entry' ? p.f : 0); };
     var m = ppl.filter(function(p){ return !r.age || r.age === 'all' || r.age === p.g; }); if (!m.length) return;
-    var self = /^s?role:/.test(r.who || ''); /* a role discount is only for the person who has the role */
+    var self = /^s?role:/.test(r.who || '') && r.scope !== 'family'; /* a role discount: only the person with the role, or (scope 'family') the whole booking */
     if (self) m = m.slice().sort(function(a, b){ return base(b) - base(a); }).slice(0, 1);
     var val = +r.val || 0;
     var tot = m.reduce(function(a, p){ return a + base(p); }, 0);
@@ -363,7 +363,7 @@ function evPriceCore(cfg, lines, tier, mtype, roles) {
 }
 function ruleText(r, cfg) {
   var w = r.who || 'all', RN = {admin: 'Admin', pcadmin: 'PC admin', libadmin: 'Library admin', syllabus: 'Syllabus admin', po: 'P&O', datasec: 'Data security', teacher: 'Teacher', finance: 'Finance', entry: 'Entry check'}, rn = function(x){ return RN[x] || (x.charAt(0).toUpperCase() + x.slice(1)); };
-  var who = w === 'all' ? 'Everyone' : w === 'member' ? 'Members' : w === 'non' ? 'Non-members' : w === 'school' ? 'Tamil School families (non-members)' : w.indexOf('srole:') === 0 ? 'School app ' + rn(w.slice(6)) + ' (only this person)' : w.indexOf('role:') === 0 ? 'Sangam ' + rn(w.slice(5)) + ' (only this person)' : w.slice(5) + ' memberships';
+  var who = w === 'all' ? 'Everyone' : w === 'member' ? 'Members' : w === 'non' ? 'Non-members' : w === 'school' ? 'Tamil School families (non-members)' : w.indexOf('srole:') === 0 ? 'School app ' + rn(w.slice(6)) + (r.scope === 'family' ? ' (whole booking)' : ' (only this person)') : w.indexOf('role:') === 0 ? 'Sangam ' + rn(w.slice(5)) + (r.scope === 'family' ? ' (whole booking)' : ' (only this person)') : w.slice(5) + ' memberships';
   var g = (cfg.groups || []).filter(function(x){ return x.id === r.age; })[0], age = g ? ' aged ' + g.label : '';
   var on = r.on === 'food' ? 'food' : r.on === 'both' ? 'entry + food' : 'entry', v = +r.val || 0, eu = function(x){ return '€' + (Math.round(x * 100) / 100); };
   var what = r.kind === 'free' ? 'free' : r.kind === 'pct' ? v + ' % less' : r.kind === 'perPerson' ? eu(v) + ' less per person' : r.kind === 'perFamily' ? eu(v) + ' less per family' : r.kind === 'cap' ? 'at most ' + eu(v) + ' per family' : 'free from the ' + v + '. person';
@@ -382,7 +382,7 @@ setInterval(function(){[].forEach.call(document.querySelectorAll('[data-cd]'),fu
 function fdt(iso){if(!iso)return '';var x=new Date(iso);return x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+pad2(x.getHours())+':'+pad2(x.getMinutes())}
 function linesText(cfg,lines,meal){return (cfg.groups||[]).filter(function(g){return lines[g.id]}).map(function(g){var l=lines[g.id],n=(l.v||0)+(l.n||0)+(l.x||0);return n+' × '+esc(g.label)+(meal&&meal.on?' <span class="muted">('+[l.v?l.v+' veg':'',l.n?l.n+' non-veg':'',l.x?l.x+' no meal':''].filter(String).join(', ')+')</span>':'')}).join('<br>')}
 
-function vEvents(){$('app').innerHTML='<div class="spin">Loading…</div>';api('evList').then(function(d){S.ev=d;drawEvents()},function(){})}
+function vEvents(){$('app').innerHTML='<div class="spin">Loading…</div>';api('evList').then(function(d){S.ev=d;drawEvents();if(S.openEv){var x=S.openEv;S.openEv='';var ex=d.events.filter(function(e){return e.id===x})[0];if(ex&&ex.phase==='Open')bookForm(x);else toast(ex?'Registration for this event is not open':'This event is not open for you')}},function(){})}
 function drawEvents(){var d=S.ev,u=S.data.user,html='';
  if(u.admin)html+='<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn gold" onclick="vEvAdmin()">Manage events</button></div>';
  if(u.kind==='guest')html+=guestBanner();
@@ -515,12 +515,12 @@ function efDraw(){if(document.querySelector('.efr'))efRead();if(document.querySe
  $('efg').innerHTML='<div class="tw"><table><tr><th>Age</th>'+(pc?'<th>Entry €</th>':'')+(sv?'<th>Veg plate €</th>':'')+(sn?'<th>Non-veg plate €</th>':'')+'<th></th></tr>'+S.ef.groups.map(function(g,i){var p=S.ef.prices[g.id]||{v:0,n:0};return '<tr class="efr" data-id="'+esc(g.id)+'"><td style="white-space:nowrap"><input class="egn" type="number" min="0" value="'+g.min+'" style="width:46px" oninput="efUpd()"> to <input class="egx" type="number" min="0" value="'+(+g.max>=99?'':g.max)+'" placeholder="+" style="width:46px" oninput="efUpd()"><div class="muted egnv" style="font-size:11px"></div></td>'+(pc?'<td>'+num('egm',g.member)+'</td>':'')+(sv?'<td>'+num('egv',p.v)+'</td>':'')+(sn?'<td>'+num('egnn',p.n)+'</td>':'')+'<td>'+(S.ef.groups.length>1?'<button class="btn sec sm" type="button" title="Remove" onclick="efRead();S.ef.groups.splice('+i+',1);efDraw()">✕</button>':'')+'</td></tr>'}).join('')+'</table></div><p class="muted" style="margin:4px 0">Age = event year − year of birth. Leave "to" empty for the oldest group (e.g. 18 to + = 18 and older). 0 = free.</p>';
  efDrawR()}
 function efDrawR(){var gs=S.ef.groups,sel=function(cls,opts,v){return '<select class="'+cls+'" onchange="efRule(this)">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>'};
- var ro=(S.data&&S.data.roleOpts)||{sangam:[],school:[]},au=rv('efw')||'sangam',who=[['all','Everyone'],['member','Members'],['non','Non-members']].concat(au!=='sangam'?[['school','Tamil School families (non-members)']]:[]).concat(MTYPES.map(function(x){return ['type:'+x,x+' memberships']})).concat((au!=='school'?ro.sangam||[]:[]).map(function(x){return ['role:'+x,'Sangam role: '+roleN(x)+' (only this person)']})).concat((au!=='sangam'?ro.school||[]:[]).map(function(x){return ['srole:'+x,'School app role: '+roleN(x)+' (only this person)']})),_wx=S.ef.rules.forEach(function(r){if(r.who&&!who.some(function(o){return o[0]===r.who}))who.push([r.who,r.who])}),age=[['all','all ages']].concat(gs.map(function(g){return [g.id,g.label||gLabel(g)]})),
+ var ro=(S.data&&S.data.roleOpts)||{sangam:[],school:[]},au=rv('efw')||'sangam',who=[['all','Everyone'],['member','Members'],['non','Non-members']].concat(au!=='sangam'?[['school','Tamil School families (non-members)']]:[]).concat(MTYPES.map(function(x){return ['type:'+x,x+' memberships']})).concat((au!=='school'?ro.sangam||[]:[]).map(function(x){return ['role:'+x,'Sangam role: '+roleN(x)]})).concat((au!=='sangam'?ro.school||[]:[]).map(function(x){return ['srole:'+x,'School app role: '+roleN(x)]})),_wx=S.ef.rules.forEach(function(r){if(r.who&&!who.some(function(o){return o[0]===r.who}))who.push([r.who,r.who])}),age=[['all','all ages']].concat(gs.map(function(g){return [g.id,g.label||gLabel(g)]})),
   kind=[['free','free'],['pct','% less'],['perPerson','€ less per person'],['perFamily','€ less per family'],['cap','at most € per family'],['nth','free from the n-th person']],on=[['entry','entry'],['food','food'],['both','entry + food']];
- $('efr').innerHTML=S.ef.rules.map(function(r,i){return '<div class="efrl info" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0">For '+sel('rw',who,r.who)+' aged '+sel('ra',age,r.age)+': <input class="rv" type="number" min="0" step="0.5" value="'+(r.val||0)+'" style="width:64px;'+(r.kind==='free'?'display:none':'')+'" oninput="efUpd()">'+sel('rk',kind,r.kind)+' on '+sel('ro',on,r.on)+' <button class="btn sec sm" type="button" title="Remove" onclick="efReadR();S.ef.rules.splice('+i+',1);efDrawR()">✕</button></div>'}).join('')||'<p class="muted">No discounts.</p>';
+ $('efr').innerHTML=S.ef.rules.map(function(r,i){return '<div class="efrl info" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0">For '+sel('rw',who,r.who)+' aged '+sel('ra',age,r.age)+': <input class="rv" type="number" min="0" step="0.5" value="'+(r.val||0)+'" style="width:64px;'+(r.kind==='free'?'display:none':'')+'" oninput="efUpd()">'+sel('rk',kind,r.kind)+' on '+sel('ro',on,r.on)+'<span class="rsc" style="'+(/^s?role:/.test(r.who||'')?'':'display:none')+'"> for '+sel('rs',[['self','only this person'],['family','the whole booking (family too)']],r.scope||'self')+'</span> <button class="btn sec sm" type="button" title="Remove" onclick="efReadR();S.ef.rules.splice('+i+',1);efDrawR()">✕</button></div>'}).join('')||'<p class="muted">No discounts.</p>';
  efUpd()}
-function efRule(sel){var r=sel.closest('.efrl');r.querySelector('.rv').style.display=r.querySelector('.rk').value==='free'?'none':'';efUpd()}
-function efReadR(){S.ef.rules=[].map.call(document.querySelectorAll('.efrl'),function(r){return {who:r.querySelector('.rw').value,age:r.querySelector('.ra').value,kind:r.querySelector('.rk').value,val:+r.querySelector('.rv').value||0,on:r.querySelector('.ro').value}})}
+function efRule(sel){var r=sel.closest('.efrl');r.querySelector('.rv').style.display=r.querySelector('.rk').value==='free'?'none':'';r.querySelector('.rsc').style.display=/^s?role:/.test(r.querySelector('.rw').value)?'':'none';efUpd()}
+function efReadR(){S.ef.rules=[].map.call(document.querySelectorAll('.efrl'),function(r){return {who:r.querySelector('.rw').value,age:r.querySelector('.ra').value,kind:r.querySelector('.rk').value,val:+r.querySelector('.rv').value||0,on:r.querySelector('.ro').value,scope:r.querySelector('.rs').value}})}
 function efRead(){S.ef.groups=[].map.call(document.querySelectorAll('.efr'),function(r,i){var id=r.getAttribute('data-id'),q=function(c){return r.querySelector(c)},mx=q('.egx').value,old=S.ef.groups[i]||{},p=S.ef.prices[id]||{v:0,n:0};
   if(q('.egv'))p.v=+q('.egv').value||0;if(q('.egnn'))p.n=+q('.egnn').value||0;S.ef.prices[id]=p;var g={id:id,min:+q('.egn').value||0,max:mx===''?120:+mx,member:q('.egm')?(+q('.egm').value||0):(old.member||0)};g.label=gLabel(g);return g})}
 function efCfg(){efRead();efReadR();var aud=rv('efw')||'sangam',all=aud!=='school'&&rv('efa')==='a',pct=all?(+$('efpct').value||0):0,spct=aud!=='sangam'?(+$('efspct').value||0):0,up=function(x){return Math.round((+x||0)*(100+pct))/100},us=function(x){return Math.round((+x||0)*(100+spct))/100},fo=rv('eff')==='on',pn={},ps={};
