@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-25k';
+var APPV='2026-12-25l';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -734,7 +734,7 @@ function finSchool(){api('feeImportPreview').then(function(s){S.fsch=s;finSchool
 function finSchoolDraw(){var s=S.fsch,T=s.totals,h='',box=$('fsch');if(!box)return;
  if(!s.year||!(T.pays||T.shotsMissing||T.noAmount||T.waitPays)){box.innerHTML='';return}
  if(false){box.innerHTML='<div class="card"><h3>🏫 Tamil School fees</h3><p class="muted">No school fee data yet. Please press <b>Sync now</b> in the School app (Reports → Sangam sync) – the sync brings the fees already paid, per family.</p></div>';return}
- h+='<div class="card" style="border-left:4px solid #d9b44a"><h3 style="margin:0">🏫 Import from the School app – Tamil School fees '+esc(s.year)+'</h3><p class="muted" style="margin:6px 0 0">From the School app: what each family has paid so far (fee form and cash), per family number – parents\' names and classes only, no children\'s names. Payments keep their real date. Bookkeeping in the app starts on <b>'+fd(s.start)+'</b>: payments before that are history only – the money is already in the opening bank balance and is not counted twice.</p></div>';
+ h+='<div class="card" style="border-left:4px solid #d9b44a"><h3 style="margin:0">🏫 Import from the School app – Tamil School fees '+esc(s.year)+'</h3><p class="muted" style="margin:6px 0 0">From the School app: what each family has paid so far (fee form and cash), per family number – parents\' names and classes only, no children\'s names. Payments keep their real date'+(s.start>'2026-09-01'?'. Bookkeeping in the app starts on <b>'+fd(s.start)+'</b>: payments before that are history only – the money is already in the opening bank balance and is not counted twice.':' and count as income (Tamil School fees) in the year they were paid – bookkeeping in the app starts on <b>'+fd(s.start)+'</b>.')+'</p></div>';
  h+='<div class="rg-tiles">'+rgTile('School families',T.families,T.kids+' school children','')+rgTile('Children paid',T.paidKids+'<small> / '+T.kids+'</small>',(T.check?T.check+' being checked in the School app':'')+'',rgBar(T.paidKids,T.kids,'var(--ok)'))+rgTile('To import',eur(T.amount),T.pays+' payment(s)'+(T.noAmount?' · '+T.noAmount+' cash without amount (left out)':''),'')+rgTile('Already imported',eur(T.doneAmount),T.done+' payment(s)','')+'</div>';
  if(T.waitPays)h+='<div class="info" style="background:var(--wab);color:var(--wa)">⚠️ <b>'+T.wait+' families</b> ('+T.waitPays+' payment(s), '+eur(T.waitAmount)+') look like Sangam members, but the link is not confirmed yet. Please <b>Confirm link</b> in Settings → School app sync – then their payments are imported under their membership ID.</div>';
  if(T.pays&&s.canImport)h+='<div class="card" style="border-left:4px solid #d9b44a;background:#fffbea"><b>🧪 Preview.</b> Nothing is in the books yet. Please check the list below, then:<div style="margin-top:8px"><button class="btn" onclick="finSchoolImp()">Import '+T.pays+' payment(s) – '+eur(T.amount)+'</button></div></div>';
