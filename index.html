@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-25f';
+var APPV='2026-12-25g';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -201,7 +201,7 @@ function vHome(){var d=S.data,h=d.household;
  html+='</div>';$('app').innerHTML=html;drawQR()}
 function dueCard(h){var due=h.due,b=S.data.bank;if(!due)return '';var open=Math.round((due.fee-due.paid)*100)/100;
  var waiting=h.payments.some(function(p){return p.status==='Uploaded'&&p.purpose==='Membership '+due.year});
- var html='<div class="card"><h2>Membership '+due.year+'</h2>';
+ var html='<div class="card"><h2>Membership '+due.year+'</h2>'+(due.test?'<div class="note" style="background:#fff3cd;color:#8a6d00;font-size:13px">🧪 TEST RUN – only test households see this. Test payments are not counted and will be deleted before the renewal goes live.</div>':'');
  if(waiting)return html+'<p>'+pill('Uploaded')+' Thank you – your payment screenshot is with the Sangam team for a check.</p></div>';
  html+='<div class="pay"><div><div class="kv"><b>Fee</b><div>'+eur(due.fee)+(due.paid?' · paid '+eur(due.paid)+' · <b>open '+eur(open)+'</b>':'')+'</div><b>Reference</b><div class="mono">'+esc(due.reference)+'</div>';
  if(b.iban)html+='<b>Account</b><div>'+esc(b.holder)+'<br><span class="mono">'+esc(String(b.iban).replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim())+'</span>'+(b.bic?'<br><span class="muted">BIC '+esc(b.bic)+'</span>':'')+'</div>';
@@ -278,11 +278,28 @@ function shot(id){api('adminScreenshot',id).then(function(u){openM(/^data:applic
 function refundForm(pid,amt){openM('<h2>Request a refund</h2><p class="muted">The Finance admin approves it. The money goes back only by the original payment method.</p><label class="f">Amount (€)</label><input id="fa" type="number" step="0.01" value="'+amt+'"><label class="f">Reason</label><input id="fr"><div class="row" style="margin-top:14px"><button class="btn" onclick="api(\'finRefundCreate\',\''+pid+'\',$(\'fa\').value,$(\'fr\').value).then(function(){closeM();toast(\'✅ Sent to Finance admin\');openHH(S.cache.cur.id)})">Send for approval</button><button class="btn sec" onclick="closeM()">Cancel</button></div>')}
 
 /* ---------------- admin: renewal ---------------- */
-function vRenewal(){$('app').innerHTML='<div class="spin">Loading…</div>';api('adminRenewal').then(function(d){
+function vRenewal(){$('app').innerHTML='<div class="spin">Loading…</div>';api('adminRenewal').then(function(d){setTimeout(rtLoad,50);
  var list=function(t,L,c){return '<div class="card"><h2>'+t+' <span class="muted">('+L.length+')</span></h2>'+(L.length?'<div class="tw"><table><tr><th>Membership</th><th>Type</th><th class="n">Fee</th><th>WhatsApp</th></tr>'+L.map(function(r){return '<tr class="cl" onclick="goHH(\''+r.id+'\')"><td>'+esc(r.name)+'<div class="muted mono" style="font-size:11px">'+r.id+'</div></td><td>'+esc(r.type)+'</td><td class="n">'+(r.fee==null?'<span class="muted">no fee set</span>':eur(r.fee))+'</td><td class="muted">'+esc(r.whatsapp)+'</td></tr>'}).join('')+'</table></div>':'<p class="muted">None.</p>')+'</div>'};
- $('app').innerHTML='<div class="card"><h2>Renewal '+d.year+'</h2><p class="muted">Opens '+(d.start?fd(d.start):'– not set')+' · grace period until '+(d.graceEnd?fd(d.graceEnd):'– not set')+'. Members who paid '+(d.year-1)+' see the '+d.year+' fee in their app from the opening date. Change the dates and fees in Settings.</p></div>'+
+ $('app').innerHTML='<div id="rtc"></div><div class="card"><h2>Renewal '+d.year+(d.test?' <span class="pill" style="background:#fff3cd;color:#8a6d00">🧪 TEST RUN – lists show test households only</span>':'')+'</h2><p class="muted">Opens '+(d.start?fd(d.start):'– not set')+' · grace period until '+(d.graceEnd?fd(d.graceEnd):'– not set')+'. Members who paid '+(d.year-1)+' see the '+d.year+' fee in their app from the opening date. Change the dates and fees in Settings.</p></div>'+
  '<div class="kpis"><div class="kpi"><div class="l">Renewed</div><div class="v">'+d.renewed.length+'</div></div><div class="kpi"><div class="l">Waiting for check</div><div class="v">'+d.checking.length+'</div></div><div class="kpi"><div class="l">Open</div><div class="v">'+d.open.length+'</div></div></div>'+
  list('Waiting for check',d.checking)+list('Open',d.open)+list('Renewed',d.renewed)},function(){})}
+
+/* v5.2: renewal test run (admins) */
+function rtLoad(){api('renewTestInfo').then(function(r){S.rt=r;rtDraw()},function(){})}
+function rtDraw(){var r=S.rt,c=$('rtc');if(!c||!r)return;var n=r.counts,tot=n.payments+n.refunds+n.memberships;
+ if(r.mode==='live'){c.innerHTML='<div class="card" style="border-left:4px solid var(--ok)"><h3 style="margin:0">✅ Renewal '+r.year+' is live</h3><p class="muted" style="margin:6px 0 0">All members who paid '+(r.year-1)+' see the '+r.year+' fee in their app from '+(r.start?fd(r.start):'the opening date')+'.</p></div>';return}
+ c.innerHTML='<div class="card" style="border-left:4px solid #d9b44a;background:#fffbea"><h3 style="margin:0">🧪 Test run – renewal '+r.year+'</h3>'+
+  '<p style="margin:6px 0">Only the <b>test households</b> below see the '+r.year+' renewal – already now, before the opening date. Everything they pay for '+r.year+' is <b>not counted in finance</b> and can be deleted. All other members see nothing until you switch it live.</p>'+
+  '<div style="margin:8px 0"><b>Test households ('+r.households.length+')</b><div class="muted" style="font-size:13px">'+(r.households.length?r.households.map(function(h){return esc(h.name)}).join(' · '):'none')+'</div><div class="muted" style="font-size:12px;margin-top:2px">Households of all Sangam admins, plus the emails below.</div></div>'+
+  '<label style="font-size:13px;font-weight:600">Extra test emails (comma separated)</label><div class="row" style="gap:6px;margin-top:4px"><input id="rtem" style="flex:1;min-width:200px" value="'+esc(r.testers||'')+'" placeholder="member@example.com"><button class="btn sec sm" onclick="rtSave()">Save</button></div>'+
+  '<div style="margin-top:12px"><b>Test data now:</b> '+n.payments+' payment(s) · '+n.memberships+' membership row(s) for '+r.year+(n.refunds?' · '+n.refunds+' refund(s)':'')+'</div>'+
+  '<div class="row" style="margin-top:10px;gap:8px"><button class="btn sec sm" style="color:var(--no);border-color:var(--no)" '+(tot?'':'disabled ')+'onclick="rtClear()">🗑️ Delete test data</button><button class="btn gold sm" onclick="rtLive()">✅ Switch renewal live…</button></div></div>'}
+function rtSave(){api('renewTestSet','',$('rtem').value).then(function(r){S.rt=r;rtDraw();toast('Saved');vRenewal()},function(){})}
+function rtClear(){var r=S.rt,n=r.counts;openM('<h3 style="margin-top:0">🗑️ Delete renewal test data?</h3><p>This permanently deletes everything for the '+r.year+' renewal made during the test run:</p><ul><li>'+n.payments+' payment(s) for "Membership '+r.year+'" – their screenshots go to the Drive bin</li><li>'+n.memberships+' membership row(s) '+r.year+' (created by the test)</li>'+(n.refunds?'<li>'+n.refunds+' refund(s)</li>':'')+'</ul><p class="muted" style="font-size:13px">Memberships added by onboarding are kept. The access and audit logs are not touched. This cannot be undone.</p><div class="row"><button class="btn" style="background:var(--no)" onclick="rtClearGo(this)">Delete</button><button class="btn sec" onclick="closeM()">Cancel</button></div>')}
+function rtClearGo(b){b.disabled=true;b.textContent='⏳ Deleting…';api('renewTestClear').then(function(r){S.rt=r;closeM();toast('Test data deleted');vRenewal()},function(){b.disabled=false;b.textContent='Delete'})}
+function rtLive(){var r=S.rt,n=r.counts;if(n.payments+n.refunds+n.memberships){toast('Please delete the test data first');return}
+ openM('<h3 style="margin-top:0">✅ Switch the '+r.year+' renewal live?</h3><p>From <b>'+(r.start?fd(r.start):'the opening date')+'</b> every member who paid '+(r.year-1)+' sees the '+r.year+' fee and can pay. Please check the fees and dates in Settings first.</p><p class="muted" style="font-size:13px">This cannot go back to a test run once members start paying.</p><div class="row"><button class="btn" onclick="rtLiveGo(this)">Switch live</button><button class="btn sec" onclick="closeM()">Cancel</button></div>')}
+function rtLiveGo(b){b.disabled=true;api('renewTestSet','live',null).then(function(r){S.rt=r;closeM();toast('Renewal is live');vRenewal()},function(){b.disabled=false})}
 
 /* ---------------- admin: payments ---------------- */
 function vPayments(f){f=f||S.cache.pf||'Uploaded';S.cache.pf=f;$('app').innerHTML='<div class="spin">Loading…</div>';api('adminPayments',f).then(function(L){
