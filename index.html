@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-25g';
+var APPV='2026-12-25h';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -726,9 +726,25 @@ function fBar(v,max,col){var p=max>0?Math.max(2,Math.round(v*100/max)):0;return 
 function rcpt(id){api('finReceipt',id).then(function(r){var u='data:'+r.type+';base64,'+r.data;openM(/pdf/.test(r.type)?'<iframe src="'+u+'" style="width:100%;height:70vh;border:0"></iframe><button class="btn sec" onclick="closeM()">Close</button>':'<img class="shot" src="'+u+'"><div class="row" style="margin-top:10px"><button class="btn sec" onclick="closeM()">Close</button></div>')},function(){})}
 
 function vFinance(){S.finTab=S.finTab||'overview';$('app').innerHTML='<div class="spin">Loading…</div>';
- api('finSetup').then(function(st){S.fset=st;S.finYear=S.finYear||Math.max(S.data.year,+st.start.slice(0,4));var t=[['overview','Overview'],['entries','Manual expenses / income & other items'],['open','Open items'],['reports','Reports'],['apppay','App payments']];if(st.finance)t.push(['setup','Setup']);
+ api('finSetup').then(function(st){S.fset=st;S.finYear=S.finYear||Math.max(S.data.year,+st.start.slice(0,4));var t=[['overview','Overview'],['entries','Manual expenses / income & other items'],['open','Open items'],['reports','Reports'],['apppay','App payments'],['school','🏫 School fees']];if(st.finance)t.push(['setup','Setup']);
   var h='<div class="rg-f fin-tabs">'+t.map(function(x){return '<button class="'+(S.finTab===x[0]?'on':'')+'" onclick="S.finTab=\''+x[0]+'\';vFinance()">'+x[1]+'</button>'}).join('')+'</div><div id="fin"><div class="spin">Loading…</div></div>';
-  $('app').innerHTML=h;({overview:finOv,entries:finList,open:finOpen,reports:finReports,apppay:finAppPay,setup:finSetupV}[S.finTab]||finOv)()},function(){})}
+  $('app').innerHTML=h;({overview:finOv,entries:finList,open:finOpen,reports:finReports,apppay:finAppPay,school:finSchool,setup:finSetupV}[S.finTab]||finOv)()},function(){})}
+/* v5.3: Tamil School fees – import of the fees already paid (per family, no children's names) */
+function finSchool(){api('feeImportPreview').then(function(s){S.fsch=s;finSchoolDraw()},function(){})}
+function finSchoolDraw(){var s=S.fsch,T=s.totals,h='';
+ if(!s.year){$('fin').innerHTML='<div class="card"><h3>🏫 Tamil School fees</h3><p class="muted">No school fee data yet. Please press <b>Sync now</b> in the School app (Reports → Sangam sync) – the sync brings the fees already paid, per family.</p></div>';return}
+ h+='<div class="card"><h3 style="margin:0">🏫 Tamil School fees '+esc(s.year)+'</h3><p class="muted" style="margin:6px 0 0">From the School app: what each family has paid so far (fee form and cash), per family number – parents\' names and classes only, no children\'s names. Payments keep their real date. Bookkeeping in the app starts on <b>'+fd(s.start)+'</b>: payments before that are history only – the money is already in the opening bank balance and is not counted twice.</p></div>';
+ h+='<div class="rg-tiles">'+rgTile('School families',T.families,T.kids+' school children','')+rgTile('Children paid',T.paidKids+'<small> / '+T.kids+'</small>',(T.check?T.check+' being checked in the School app':'')+'',rgBar(T.paidKids,T.kids,'var(--ok)'))+rgTile('To import',eur(T.amount),T.pays+' payment(s)'+(T.noAmount?' · '+T.noAmount+' cash without amount (left out)':''),'')+rgTile('Already imported',eur(T.doneAmount),T.done+' payment(s)','')+'</div>';
+ if(T.pays&&s.canImport)h+='<div class="card" style="border-left:4px solid #d9b44a;background:#fffbea"><b>🧪 Preview.</b> Nothing is in the books yet. Please check the list below, then:<div style="margin-top:8px"><button class="btn" onclick="finSchoolImp()">Import '+T.pays+' payment(s) – '+eur(T.amount)+'</button></div></div>';
+ else if(T.pays)h+='<div class="info">Only a <b>finance admin</b> can import these payments.</div>';
+ else if(T.done)h+='<div class="info" style="background:var(--okb,#e8f6ee)">✅ All paid fees are imported.</div>';
+ var row=function(f){var mem=f.member?'<span class="pill P">member</span>':f.possible?'<span class="pill L" title="Link not confirmed yet">maybe '+esc(f.possible)+'</span>':'<span class="pill">non-member</span>';
+  var pays=f.pays.length?f.pays.map(function(p){return '<div style="font-size:13px">'+(p.done?'✅':p.noAmount?'⚠️':'⏳')+' '+(p.at?fd(p.at):'')+' · '+(p.noAmount?'cash, no amount':eur(p.amount))+' · '+p.kids+' child'+(p.kids===1?'':'ren')+(p.src==='cash'?' · cash':'')+'</div>'}).join(''):'<span class="muted" style="font-size:13px">no payment yet</span>';
+  return '<tr><td class="mono">'+esc(f.fno)+'</td><td>'+esc(f.parents||'–')+'<div class="muted" style="font-size:12px">'+esc(f.classes)+'</div></td><td>'+mem+'</td><td class="n">'+f.paidKids+' / '+f.kids+(f.checkKids?'<div class="muted" style="font-size:11px">'+f.checkKids+' checking</div>':'')+'</td><td>'+pays+'</td></tr>'};
+ h+='<div class="card"><h3>Per family <span class="rg-cnt">'+s.families.length+'</span></h3><div class="tw"><table><tr><th>No.</th><th>Family</th><th>Sangam</th><th class="n">Paid</th><th>Payments</th></tr>'+s.families.map(row).join('')+'</table></div><p class="muted" style="font-size:12px">✅ imported · ⏳ to import · ⚠️ cash without amount – please enter the amount in the School app first.</p></div>';
+ $('fin').innerHTML=h}
+function finSchoolImp(){var T=S.fsch.totals;openM('<h3 style="margin-top:0">Import school fees '+esc(S.fsch.year)+'?</h3><p>This adds <b>'+T.pays+' payment(s), '+eur(T.amount)+'</b> as paid "School fee '+esc(S.fsch.year)+'" – with their real dates, per family number (or the membership, if linked).</p><ul style="font-size:14px"><li>Category: Tamil School fees</li><li>Each payment is imported only once – you can run it again later for new payments.</li><li>Payments dated before '+fd(S.fsch.start)+' are history only (already in the opening balance).</li></ul><div class="row"><button class="btn" onclick="finSchoolGo(this)">Import</button><button class="btn sec" onclick="closeM()">Cancel</button></div>')}
+function finSchoolGo(b){b.disabled=true;b.textContent='⏳ Importing…';api('feeImportRun').then(function(s){S.fsch=s;closeM();toast('Imported '+s.imported.payments+' payment(s) – '+eur(s.imported.amount));finSchoolDraw()},function(){b.disabled=false;b.textContent='Import'})}
 function yearPick(){var y=[],s0=+S.fset.start.slice(0,4);for(var i=Math.max(S.data.year,s0);i>=s0;i--)y.push(i);if(y.indexOf(S.finYear)<0)y.push(S.finYear);
  return '<select onchange="S.finYear=+this.value;vFinance()" style="padding:6px 10px;border-radius:8px;border:1px solid var(--ln)">'+y.map(function(v){return '<option'+(v===S.finYear?' selected':'')+'>'+v+'</option>'}).join('')+'</select>'}
 function finOv(){api('finOverview',S.finYear).then(function(o){S.fov=o;var u=S.data.user,h='';
