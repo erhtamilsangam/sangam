@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-25l';
+var APPV='2026-12-25m';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -849,8 +849,8 @@ function finAppPay(){Promise.all([api('finLedger'),api('finRefunds')]).then(func
   return '<tr class="cl" onclick="txns(\''+p+'\')"><td>'+esc(l.title||l.purpose)+'</td><td>Income<div class="muted">bank '+eur(l.bank)+' · PayPal '+eur(l.paypal)+' · cash '+eur(l.cash)+'</div></td><td class="n">'+l.n+'</td><td class="n">'+eur(l.revenue)+'</td></tr>'+(l.refunds?'<tr class="cl" onclick="txns(\''+p+'\')"><td></td><td>Refunds</td><td class="n">'+l.nr+'</td><td class="n">−'+eur(l.refunds)+'</td></tr>':'')}).join('')+'</table></div><div class="row" style="margin-top:10px"><button class="btn sec sm" onclick="txns(\'\')">All transactions</button></div></div>';
  $('fin').innerHTML='<div id="fsch"></div>'+h;finSchool()},function(){})}
 function txns(p,nopush){api('finTransactions',p).then(function(T){if(!nopush)push({v:'finance',tx:p});
- var html='<div class="card"><div class="row" style="justify-content:space-between"><button class="btn sec sm" onclick="history.back()">← Back</button><span class="muted">'+(p?esc(p):'All purposes')+'</span></div><h2 style="margin-top:12px">Transactions</h2><div class="tw"><table><tr><th>Date</th><th>Membership</th><th>For</th><th class="n">Amount</th><th>Method</th><th>Status</th><th>By</th></tr>'+T.map(function(t){
-  return '<tr><td>'+fd(t.at)+'</td><td>'+esc(t.name)+'<div class="muted mono" style="font-size:11px">'+esc(t.household)+'</div></td><td>'+esc(t.purpose)+(t.type==='refund'?' <span class="tag">refund</span>':'')+'</td><td class="n">'+eur(t.amount)+'</td><td>'+esc(t.method)+'</td><td>'+pill(t.status)+'</td><td class="muted">'+esc(t.decidedBy||t.by)+'</td></tr>'}).join('')+'</table></div><p class="muted">'+T.length+' lines. Names are shown to admins only.</p></div>';
+ var html='<div class="card"><div class="row" style="justify-content:space-between"><button class="btn sec sm" onclick="history.back()">← Back</button><span class="muted">'+(p?esc(p):'All purposes')+'</span></div><h2 style="margin-top:12px">Transactions</h2><div class="tw"><table><tr><th>Date</th><th>Membership</th><th>For</th><th class="n">Amount</th><th>Method</th><th>Status</th><th>By</th><th></th></tr>'+T.map(function(t){
+  return '<tr><td>'+fd(t.at)+'</td><td>'+esc(t.name)+'<div class="muted mono" style="font-size:11px">'+esc(t.household)+'</div></td><td>'+esc(t.purpose)+(t.type==='refund'?' <span class="tag">refund</span>':'')+'</td><td class="n">'+eur(t.amount)+'</td><td>'+esc(t.method)+'</td><td>'+pill(t.status)+'</td><td class="muted">'+esc(/^import:/.test(t.by||'')?(t.decidedBy||'')+' (import)':(t.decidedBy||t.by))+'</td><td>'+(t.hasFile?'<button class="btn sec sm" title="Show payment screenshot" onclick="shot(\''+esc(t.id)+'\')">🖼</button>':'')+'</td></tr>'}).join('')+'</table></div><p class="muted">'+T.length+' lines. Names are shown to admins only.</p></div>';
  $('app').innerHTML=html},function(){})}
 
 /* ---- reports ---- */
