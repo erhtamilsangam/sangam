@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-25c';
+var APPV='2026-12-25d';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -655,7 +655,7 @@ function regPick(cur){var L=(S.regList||[]).filter(function(e){return e.phase!==
  return '<div class="rg-pick"><label class="muted" for="rgsel">Event</label><select id="rgsel" onchange="S.regSel=this.value;vRegs()">'+(up.length?'<optgroup label="Upcoming">'+up.map(o).join('')+'</optgroup>':'')+(past.length?'<optgroup label="Past">'+past.map(o).join('')+'</optgroup>':'')+'</select></div>'}
 function rgBar(v,max,col){var p=max>0?Math.min(100,Math.round(v*100/max)):0;return '<div class="rg-bar"><i style="width:'+p+'%;background:'+(col||'var(--b)')+'"></i></div>'}
 function rgTile(lbl,big,sub,bar){return '<div class="rg-tile"><div class="rg-l">'+lbl+'</div><div class="rg-v">'+big+'</div>'+bar+'<div class="rg-s">'+sub+'</div></div>'}
-function drawRegs(){var d=S.ea,e=d.event,t=d.totals,m=e.meal||{},c=d.coverage||{households:0,booked:0,missing:[]};
+function drawRegs(){var d=S.ea,e=d.event,t=d.totals,m=e.meal||{},c=d.coverage||{households:0,booked:0,missing:[]},aud=(d.raw&&d.raw.config&&d.raw.config.audience)||'sangam',sco=aud==='school'&&d.school;
  var days=Math.round((new Date(String(e.date).slice(0,10)+'T12:00:00')-new Date(new Date().toISOString().slice(0,10)+'T12:00:00'))/864e5);
  var when=e.cancelled?'Cancelled':days>1?'in '+days+' days':days===1?'tomorrow':days===0?'today':Math.abs(days)+' days ago';
  var h=regPick(e.id)+'<div class="rg-hero"><div><div class="rg-k">Registrations</div><h2>'+esc(e.title)+'</h2><div class="rg-m">📅 '+fd(e.date)+(e.start?' · '+esc(e.start):'')+(e.place?' · 📍 '+esc(e.place):'')+'</div>'+(e.regClose&&days>=0&&!e.cancelled?'<div class="rg-m">Booking closes '+fd(e.regClose)+', '+esc(String(e.regClose).slice(11,16))+'</div>':'')+'</div><div class="rg-when">'+phasePill(e.phase)+'<b>'+when+'</b></div></div>';
@@ -663,7 +663,7 @@ function drawRegs(){var d=S.ea,e=d.event,t=d.totals,m=e.meal||{},c=d.coverage||{
  var pc=function(a,b){return b?Math.round(a*100/b)+' %':'–'};
  var nb=d.bookings.filter(function(b){return b.status!=='Cancelled'&&(b.tier==='non'||b.guest)}),np=nb.reduce(function(s,b){return s+b.persons},0),nt=nb.reduce(function(s,b){return s+Number(b.total||0)},0);
  h+='<div class="rg-tiles">'+
-  rgTile('Memberships registered',c.booked+'<small> / '+c.households+'</small>',pc(c.booked,c.households)+' of active memberships · <b>'+(c.households-c.booked)+'</b> not yet',rgBar(c.booked,c.households,'var(--ok)'))+
+  (sco?rgTile('School families registered',d.school.booked+'<small> / '+d.school.families+'</small>',pc(d.school.booked,d.school.families)+' of Tamil School families · <b>'+(d.school.families-d.school.booked)+'</b> not yet',rgBar(d.school.booked,d.school.families,'var(--ok)')):rgTile('Memberships registered',c.booked+'<small> / '+c.households+'</small>',pc(c.booked,c.households)+' of active memberships · <b>'+(c.households-c.booked)+'</b> not yet',rgBar(c.booked,c.households,'var(--ok)')))+
   rgTile('People booked',t.persons+(e.capacity?'<small> / '+e.capacity+'</small>':''),e.capacity?(e.capacity-t.persons>0?(e.capacity-t.persons)+' places left':'Fully booked'):'no maximum set',rgBar(t.persons,e.capacity||t.persons,'var(--b)'))+
   (e.guests?rgTile('Non-members',np+'<small> people</small>',nb.length+' booking'+(nb.length===1?'':'s')+' · '+eur(nt)+' · '+pc(np,t.persons)+' of all people',rgBar(np,t.persons,'#e07b39')):'')+
   rgTile('Money received',eur(t.paid),'of '+eur(t.total)+' expected · <b>'+eur(t.open)+'</b> open',rgBar(t.paid,t.total,'var(--g)'))+
@@ -679,12 +679,12 @@ function drawRegs(){var d=S.ea,e=d.event,t=d.totals,m=e.meal||{},c=d.coverage||{
   '<div class="kv" style="margin-top:12px"><b>Entry before discounts</b><div>'+eur(t.entry)+'</div>'+(m.on?'<b>Food</b><div>'+eur(t.food)+'</div>':'')+'<b>Discounts</b><div>−'+eur(t.discount)+'</div><b>Expected income</b><div><b>'+eur(t.total)+'</b></div></div></div></div>';
  // not registered
  var q=(S.rgQ||'').toLowerCase(),mis=c.missing.filter(function(x){return !q||(x.name+' '+x.id).toLowerCase().indexOf(q)>=0}),show=S.rgM||q?mis:mis.slice(0,8);
- h+='<div class="card"><div class="rg-hd"><h3>Not registered yet <span class="rg-cnt">'+c.missing.length+'</span></h3>'+(c.missing.length?'<button class="btn sec sm" onclick="rgCopy()">📋 Copy names</button>':'')+'</div><p class="muted" style="margin-top:-4px">Active memberships without a booking for this event.</p>'+
+ if(sco)h+=schoolRegsCard(d.school,true);else h+='<div class="card"><div class="rg-hd"><h3>Not registered yet <span class="rg-cnt">'+c.missing.length+'</span></h3>'+(c.missing.length?'<button class="btn sec sm" onclick="rgCopy()">📋 Copy names</button>':'')+'</div><p class="muted" style="margin-top:-4px">Active memberships without a booking for this event.</p>'+
   (c.missing.length?'<input class="rg-q" placeholder="🔍 Search name or ID" value="'+esc(S.rgQ||'')+'" oninput="S.rgQ=this.value;rgRedraw(\'rgmis\')"><div id="rgmis">'+rgMis(show,mis.length)+'</div>':'<p class="rg-ok">🎉 Every active membership has booked.</p>')+'</div>';
  h+='<div id="rgmoney"></div>';
  // bookings
  S.rgLatest=latest;h+='<div class="card"><div class="rg-hd"><h3>Bookings <span class="rg-cnt">'+act.length+'</span></h3></div><div class="rg-f">'+[['all','All'],['open','To pay'],['paid','Paid'],['cancel','Cancelled']].map(function(f){return '<button class="'+(S.rgF===f[0]?'on':'')+'" onclick="S.rgF=\''+f[0]+'\';rgRedraw(\'rgbk\');[].forEach.call(this.parentNode.children,function(x){x.className=\'\'});this.className=\'on\'">'+f[1]+'</button>'}).join('')+'</div><div id="rgbk">'+rgBk()+'</div></div>';
- h+=schoolRegsCard(d.school,true);$('app').innerHTML=h;rgMoney(e.id)}
+ if(!sco)h+=schoolRegsCard(d.school,true);$('app').innerHTML=h;rgMoney(e.id)}
 function rgMoney(id){api('finEventResult',id).then(function(x){if(!$('rgmoney')||S.ea.event.id!==id)return;S.fevr=x;
  $('rgmoney').innerHTML='<div class="card"><div class="rg-hd"><h3>💶 Money of this event</h3><button class="btn sec sm" onclick="finEvent(\''+id+'\')">Details, expenses & planning</button></div>'+finResultCards(x).replace(/class="card"/g,'class="card flat"')+'</div>'},function(){})}
 function rgMis(show,n){return show.map(function(x){return '<div class="rg-row"><div><b>'+esc(x.name)+'</b><div class="muted mono" style="font-size:11px">'+esc(x.id)+(x.type&&x.type!=='Family'?' · '+esc(x.type):'')+'</div></div><span class="muted">'+x.people+' '+(x.people===1?'person':'people')+'</span></div>'}).join('')+(show.length<n?'<button class="btn sec sm" style="margin-top:8px" onclick="S.rgM=true;rgRedraw(\'rgmis\')">Show all '+n+'</button>':'')+(!n?'<p class="muted">No match.</p>':'')}
