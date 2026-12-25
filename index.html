@@ -100,12 +100,12 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-24g';
+var APPV='2026-12-25a';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
 /* step 3a: one-time entry ticket from the other app (#sso=…), removed from the address bar at once */
-(function(){var m=location.hash.match(/[#&]sso=([^&]+)/),v=location.hash.match(/[#&]ev=(EV\d{1,6})/);if(v)S.openEv=v[1];if(m)S.ssoT=decodeURIComponent(m[1]);if(m||v){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
+(function(){var m=location.hash.match(/[#&]sso=([^&]+)/),v=location.hash.match(/[#&]ev=(EV\d{1,6})/),sv=/[#&]view=sch/.test(location.hash);if(v){if(sv)S.openSch=v[1];else S.openEv=v[1]}if(m)S.ssoT=decodeURIComponent(m[1]);if(m||v){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
 
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -165,7 +165,7 @@ function boot(){if(S.ssoT){var st=S.ssoT;S.ssoT='';call('ssoLogin',st).then(func
  api('bootstrap').then(function(d){S.data=d;if(!d.consent){showConsent();return}render();try{history.replaceState({v:S.view},'')}catch(e){}},function(){})}
 
 /* ---------------- shell ---------------- */
-function tabs(){var u=S.data.user,t=[['events','Events']];if(u.admin)t.push(['regs','Registrations'],['planner','Planner']);if(S.data.household)t.push(['home','My membership']);if((S.data.helperEvents||[]).length)t.push(['myexp','My expenses']);
+function tabs(){var u=S.data.user,t=[['events','Events']];if(u.admin)t.push(['regs','Registrations'],['planner','Planner']);if(!u.admin&&u.schoolStaff)t.push(['schregs','🏫 School bookings']);if(S.data.household)t.push(['home','My membership']);if((S.data.helperEvents||[]).length)t.push(['myexp','My expenses']);
  if(u.admin)t.push(['members','Members'],['renewal','Renewal'],['payments','Payments'],['finance','Finance'],['settings','Settings']);
  if(u.datasec)t.push(['security','Roles & log']);return t}
 function since(id){var m=String(id||'').match(/^ERHTS-(\d{4})-/);return m?Number(m[1]):null}
@@ -177,9 +177,9 @@ function drawNav(){var u=S.data.user;$('hdr').style.display='flex';$('who').text
  $('nav').style.display=t.length>1?'flex':'none';
  $('nav').innerHTML=t.map(function(x){return '<button class="'+(x[0]===S.view?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
 function goHH(id){S.view='members';drawNav();openHH(id)}
-function render(){drawNav();if(S.data.user.kind==='guest'&&!S.data.guest){vGuestProfile();return}
+function render(){if(S.openSch&&S.data.user&&(S.data.user.admin||S.data.user.schoolStaff)){S.schSel=S.openSch;S.openSch='';S.view=S.data.user.admin?'regs':'schregs';if(S.data.user.admin)S.regSel=S.schSel}drawNav();if(S.data.user.kind==='guest'&&!S.data.guest&&S.view!=='schregs'){vGuestProfile();return}
  if(S.view!=='events'&&window.scanStop)scanStop();
- ({home:vHome,events:vEvents,regs:vRegs,myexp:vMyExp,planner:vPlanner,members:vMembers,renewal:vRenewal,payments:vPayments,finance:vFinance,settings:vSettings,security:vSecurity}[S.view]||vHome)()}
+ ({home:vHome,events:vEvents,regs:vRegs,schregs:vSchRegs,myexp:vMyExp,planner:vPlanner,members:vMembers,renewal:vRenewal,payments:vPayments,finance:vFinance,settings:vSettings,security:vSecurity}[S.view]||vHome)()}
 function go(v){S.finEv=null;if(v!==S.view)push({v:v});S.view=v;window.scrollTo(0,0);render()}
 
 /* ---------------- member: my membership ---------------- */
@@ -611,6 +611,32 @@ function checkUpdate(){fetch(location.pathname.replace(/[^\/]*$/,'')+'index.html
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkUpdate()});
 setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,1500);
 
+/* v4.6 (25 Dec 2026) – step 3c: Tamil School families in the bookings dashboard. Parents' names and class only (from the School app
+   sync), never children's names. School app admins and P&O get a read-only "School bookings" view (payment per family: P&O only). */
+function schPay(p){if(!p)return '';var s=p.status;return s==='Paid'||s==='Free'?'✅ '+s.toLowerCase():s==='Part paid'?'🟡 part paid · '+eur(p.open)+' open':s==='Checking'?'⏳ being checked':s==='Unpaid'?'⬜ unpaid · '+eur(p.open)+' open':esc(s)}
+function schoolRegsCard(sc,detail){if(!sc)return '';var nb=sc.list.filter(function(x){return !x.booked}),bk=sc.list.filter(function(x){return x.booked});
+ var grp=function(L){var by={},o=[];L.forEach(function(x){var k=x.classes||'–';if(!by[k]){by[k]=[];o.push(k)}by[k].push(x)});return o.map(function(k){return '<div style="margin:10px 0 2px;font-weight:600;font-size:13px">'+esc(k)+' <span class="muted">('+by[k].length+')</span></div>'+by[k].map(row).join('')}).join('')};
+ var row=function(x){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #eee;font-size:14px"><span>'+esc(x.parents||'(no name in the School app)')+(x.member?' <span class="muted" style="font-size:12px">· member</span>':'')+'</span><span class="muted" style="font-size:13px;text-align:right">'+(x.booked?x.persons+' '+(x.persons===1?'person':'people')+(detail&&x.pay?' · '+schPay(x.pay):''):x.kids+' school '+(x.kids===1?'child':'children'))+'</span></div>'};
+ return '<div class="card"><div class="rg-hd"><h3>🏫 Tamil School families <span class="rg-cnt">'+sc.booked+' / '+sc.families+'</span></h3><span>'+(nb.length?'<button class="btn sec sm" onclick="schCopy()">📋 Copy not booked</button> ':'')+(detail&&bk.length?'<button class="btn sec sm" onclick="schCsv()">⬇ Download</button>':'')+'</span></div>'+
+  '<p class="muted" style="margin-top:-4px">From the School app: parents\' names and class only – no children\'s names.</p>'+
+  '<h4 style="margin:12px 0 0">Not booked yet ('+nb.length+')</h4>'+(nb.length?grp(nb):'<p class="rg-ok">🎉 Every Tamil School family has booked.</p>')+
+  (bk.length?'<details style="margin-top:12px"><summary><b>Booked ('+bk.length+')</b></summary>'+grp(bk)+'</details>':'')+'</div>'}
+function schSc(){return S.view==='schregs'?(S.schR&&S.schR.school):(S.ea&&S.ea.school)}
+function schCopy(){var sc=schSc();if(!sc)return;var t=sc.list.filter(function(x){return !x.booked}).map(function(x){return (x.classes||'–')+' – '+(x.parents||'?')}).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('📋 '+t.split('\n').length+' families copied')},function(){openM('<h2>Not booked yet</h2><textarea style="width:100%;height:240px">'+esc(t)+'</textarea>')})}
+function schCsv(){var sc=schSc();if(!sc)return;var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};var L=[['Class','Parents','Member','Booked','People','Payment','Open €'].map(q).join(';')];sc.list.forEach(function(x){L.push([x.classes,x.parents,x.member?'yes':'no',x.booked?'yes':'no',x.persons||'',x.pay?x.pay.status:'',x.pay?String(x.pay.open).replace('.',','):''].map(q).join(';'))});
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='tamil-school-bookings.csv';document.body.appendChild(a);a.click();a.remove()}
+function vSchRegs(){$('app').innerHTML='<div class="spin">Loading…</div>';api('evSchoolView',S.schSel||'').then(function(r){S.schR=r;drawSchRegs()},function(){})}
+function drawSchRegs(){var r=S.schR;if(!r.events||!r.events.length){$('app').innerHTML='<div class="card" style="text-align:center;padding:30px"><div style="font-size:40px">🏫</div><h2>No Tamil School events yet</h2><p class="muted">Once the Sangam admins publish an event for Tamil School families, its bookings show here.</p></div>';return}
+ var e=r.event,t=r.totals;S.schSel=e.id;
+ var h='<div class="rg-pick"><label class="muted" for="schsel">Event</label><select id="schsel" onchange="S.schSel=this.value;vSchRegs()">'+r.events.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===e.id?' selected':'')+'>'+esc(x.title)+' – '+fd(x.date)+'</option>'}).join('')+'</select></div>';
+ h+='<div class="rg-hero"><div><div class="rg-k">Tamil School bookings · read only</div><h2>'+esc(e.title)+'</h2><div class="rg-m">📅 '+fd(e.date)+(e.start?' · '+esc(e.start):'')+(e.place?' · 📍 '+esc(e.place):'')+'</div>'+(e.regClose?'<div class="rg-m">Booking closes '+fd(e.regClose)+', '+esc(String(e.regClose).slice(11,16))+'</div>':'')+'</div><div class="rg-when">'+phasePill(e.phase)+'</div></div>';
+ var veg=0,non=0,nom=0;Object.keys(r.grid||{}).forEach(function(g){veg+=r.grid[g].v||0;non+=r.grid[g].n||0;nom+=r.grid[g].x||0});
+ h+='<div class="rg-tiles">'+rgTile('School families booked',t.booked+'<small> / '+t.families+'</small>',(t.families-t.booked)+' not yet',rgBar(t.booked,t.families,'var(--ok)'))+rgTile('People booked',t.persons,'from Tamil School families',rgBar(t.persons,t.persons,'var(--b)'))+
+  ((e.meal||{}).on?rgTile('Food','🥗 '+veg+' · 🍗 '+non,nom?nom+' without a meal':'veg · non-veg',''):'')+rgTile('Payment',t.paid+'<small> paid</small>',t.open+' famil'+(t.open===1?'y':'ies')+' still open',rgBar(t.paid,t.paid+t.open,'var(--g)'))+'</div>';
+ h+=schoolRegsCard(r.school,r.detail);
+ if(!r.detail)h+='<p class="muted" style="font-size:12px">Payment per family is visible to P&O. Bookings and payments are handled by the Sangam admins.</p>';
+ $('app').innerHTML=h}
+
 /* Registrations tab (admins): a dashboard for one event at a time */
 function vRegs(){$('app').innerHTML='<div class="spin">Loading…</div>';api('evAdminList').then(function(L){S.regList=L;
  var ok=L.filter(function(e){return e.phase!=='Draft'});
@@ -652,7 +678,7 @@ function drawRegs(){var d=S.ea,e=d.event,t=d.totals,m=e.meal||{},c=d.coverage||{
  h+='<div id="rgmoney"></div>';
  // bookings
  S.rgLatest=latest;h+='<div class="card"><div class="rg-hd"><h3>Bookings <span class="rg-cnt">'+act.length+'</span></h3></div><div class="rg-f">'+[['all','All'],['open','To pay'],['paid','Paid'],['cancel','Cancelled']].map(function(f){return '<button class="'+(S.rgF===f[0]?'on':'')+'" onclick="S.rgF=\''+f[0]+'\';rgRedraw(\'rgbk\');[].forEach.call(this.parentNode.children,function(x){x.className=\'\'});this.className=\'on\'">'+f[1]+'</button>'}).join('')+'</div><div id="rgbk">'+rgBk()+'</div></div>';
- $('app').innerHTML=h;rgMoney(e.id)}
+ h+=schoolRegsCard(d.school,true);$('app').innerHTML=h;rgMoney(e.id)}
 function rgMoney(id){api('finEventResult',id).then(function(x){if(!$('rgmoney')||S.ea.event.id!==id)return;S.fevr=x;
  $('rgmoney').innerHTML='<div class="card"><div class="rg-hd"><h3>💶 Money of this event</h3><button class="btn sec sm" onclick="finEvent(\''+id+'\')">Details, expenses & planning</button></div>'+finResultCards(x).replace(/class="card"/g,'class="card flat"')+'</div>'},function(){})}
 function rgMis(show,n){return show.map(function(x){return '<div class="rg-row"><div><b>'+esc(x.name)+'</b><div class="muted mono" style="font-size:11px">'+esc(x.id)+(x.type&&x.type!=='Family'?' · '+esc(x.type):'')+'</div></div><span class="muted">'+x.people+' '+(x.people===1?'person':'people')+'</span></div>'}).join('')+(show.length<n?'<button class="btn sec sm" style="margin-top:8px" onclick="S.rgM=true;rgRedraw(\'rgmis\')">Show all '+n+'</button>':'')+(!n?'<p class="muted">No match.</p>':'')}
