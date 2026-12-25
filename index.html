@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-25e';
+var APPV='2026-12-25f';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -383,7 +383,7 @@ setInterval(function(){[].forEach.call(document.querySelectorAll('[data-cd]'),fu
 function fdt(iso){if(!iso)return '';var x=new Date(iso);return x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+pad2(x.getHours())+':'+pad2(x.getMinutes())}
 function linesText(cfg,lines,meal){return (cfg.groups||[]).filter(function(g){return lines[g.id]}).map(function(g){var l=lines[g.id],n=(l.v||0)+(l.n||0)+(l.x||0);return n+' × '+esc(g.label)+(meal&&meal.on?' <span class="muted">('+[l.v?l.v+' veg':'',l.n?l.n+' non-veg':'',l.x?l.x+' no meal':''].filter(String).join(', ')+')</span>':'')}).join('<br>')}
 
-function vEvents(){$('app').innerHTML='<div class="spin">Loading…</div>';api('evList').then(function(d){S.ev=d;drawEvents();if(S.openEv){var x=S.openEv;S.openEv='';var ex=d.events.filter(function(e){return e.id===x})[0];if(ex&&ex.phase==='Open')bookForm(x);else toast(ex?'Registration for this event is not open':'This event is not open for you')}},function(){})}
+function vEvents(){$('app').innerHTML='<div class="spin">Loading…</div>';api('evList').then(function(d){S.ev=d;drawEvents();if(S.openEv){var x=S.openEv;S.openEv='';var ex=d.events.filter(function(e){return e.id===x})[0];if(ex&&ex.mine)evFocus(x);else if(ex&&ex.phase==='Open')bookForm(x);else toast(ex?'Registration for this event is not open':'This event is not open for you')}},function(){})}
 function drawEvents(){var d=S.ev,u=S.data.user,html='';
  if(u.admin)html+='<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn gold" onclick="vEvAdmin()">Manage events</button></div>';
  if(u.kind==='guest')html+=guestBanner();
@@ -442,7 +442,9 @@ function bfLines(){var L={};if(document.querySelector('.bfi'))L=readLines('bfi')
 function bfCalc(){if(!S.bf||!$('bfsum'))return;var e=S.bf.e,p=evPrice(e,bfLines(),S.bf.tier,S.bf.mt);
  var gl={},ml={v:'Veg',n:'Non-veg',x:'No meal'};(e.groups||[]).forEach(function(g){gl[g.id]=g.label});var lst=document.querySelector('.bfp,.bfx')?bfWho().map(function(w){return esc(w.name)+' ('+esc(gl[w.g])+(e.meal.on?', '+ml[w.m]:'')+')'}).concat(bfExtra().map(function(w,i){return 'Person '+(i+1)+' ('+esc(gl[w.g])+(e.meal.on?', '+ml[w.m]:'')+')'})):[];
  $('bfsum').innerHTML=(lst.length?'<b>You are booking for:</b><br>'+lst.join('<br>')+'<hr style="border:0;border-top:1px solid #d5d9e8;margin:8px 0">':'')+'<div class="muted" style="margin-bottom:4px">'+p.persons+' person'+(p.persons===1?'':'s')+'</div>'+priceSum(e,bfLines(),S.bf.tier,S.bf.mt)}
-function saveBooking(){api('evBook',S.bf.e.id,bfLines(),bfWho()).then(function(d){S.ev=d;closeM();drawEvents();toast('✅ Booking saved')},function(){})}
+function saveBooking(){var id=S.bf.e.id;api('evBook',id,bfLines(),bfWho()).then(function(d){S.ev=d;closeM();drawEvents();toast('✅ Booking saved');evFocus(id)},function(){})}
+/* v5.1: show the own booking – the payment box if money is open, otherwise the booking (entry ticket) */
+function evFocus(id){setTimeout(function(){var el=$('pay-'+id)||$('bk-'+id);if(!el)return;try{el.scrollIntoView({behavior:'smooth',block:'start'})}catch(x){el.scrollIntoView()}el.style.transition='box-shadow .4s';el.style.boxShadow='0 0 0 3px #d9b44a';el.style.borderRadius='12px';setTimeout(function(){el.style.boxShadow=''},2200)},350)}
 
 /* ---------- admin ---------- */
 function vEvAdmin(np){if(!np)push({v:'events',adm:1});$('app').innerHTML='<div class="spin">Loading…</div>';api('evAdminList').then(function(L){
@@ -595,10 +597,10 @@ function evCard(e,d){var cd=countdown(e),b=e.mine,dt=new Date(e.date+'T12:00:00'
  h+='<div class="evb">'+(e.info?'<p style="white-space:pre-wrap;font-size:14px;margin:0 0 8px">'+esc(e.info)+'</p>':'')+priceTiles(e,e.tier||d.tier)+(e.contact?'<div class="evct">❓ Questions about registration? Contact <b>'+esc(e.contact.name||'')+'</b>'+(e.contact.phone?' · <a href="tel:'+esc(e.contact.phone)+'">'+esc(e.contact.phone)+'</a>':'')+(e.contact.phone?' · <a href="https://wa.me/'+esc(String(e.contact.phone).replace(/[^0-9]/g,'').replace(/^0+/,''))+'" target="_blank" rel="noopener">WhatsApp</a>':'')+(e.contact.email?' · <a href="mailto:'+esc(e.contact.email)+'">'+esc(e.contact.email)+'</a>':'')+'</div>':'');
  if(b){var all=S.ev.people||[],ids=(b.who||[]).map(function(w){return w.id}),miss=all.filter(function(p){return ids.indexOf(p.id)<0}),part=miss.length&&all.length;
   var ps=b.pay.status,okP=!!b.code,chk=b.pay.waiting&&!okP,cls=okP?'':chk?' chk':' due',fam=part?'Booked: '+(all.length-miss.length)+' of '+all.length+(S.ev.guest?' from your family':' from your membership'):all.length?'Your whole family is booked':'You are booked';
-  h+='<div class="booked'+cls+'"><h3>'+(okP?'✅ '+fam+' – paid':chk?'🔎 '+fam+' – payment is being checked':'⏳ '+fam+' – payment open')+'</h3>'+(!okP&&!chk&&e.phase!=='Cancelled'?'<div class="payalert">Your places are reserved. Please pay <b>'+eur(b.pay.open)+'</b> – your entry ticket (QR code) appears here as soon as the payment is confirmed.</div>':'');
+  h+='<div class="booked'+cls+'" id="bk-'+esc(e.id)+'"><h3>'+(okP?'✅ '+fam+' – paid':chk?'🔎 '+fam+' – payment is being checked':'⏳ '+fam+' – payment open')+'</h3>'+(!okP&&!chk&&e.phase!=='Cancelled'?'<div class="payalert">Your places are reserved. Please pay <b>'+eur(b.pay.open)+'</b> – your entry ticket (QR code) appears here as soon as the payment is confirmed.</div>':'');
   if(part&&e.phase==='Open')h+='<div style="margin:-2px 0 10px;font-size:14px">Is the rest of your family not joining us? <span class="muted">('+miss.map(function(p){return esc(p.name.split(' ')[0])}).join(', ')+')</span><div style="margin-top:6px"><button class="btn gold sm" onclick="bookForm(\''+e.id+'\')">+ Add family members</button></div></div>';
   h+=whoList(e,b)+'<div style="margin-top:10px">'+priceSum(e,b.lines,e.tier||d.tier,S.ev.mtype,b)+'</div><div style="margin-top:6px">'+bstPill(b.pay.status)+(b.pay.paid?' <span class="muted">paid '+eur(b.pay.paid)+'</span>':'')+'</div>';
-  if(b.pay.open>0&&!b.pay.waiting&&e.phase!=='Cancelled')h+=evPayBox(e,b);
+  if(b.pay.open>0&&!b.pay.waiting&&e.phase!=='Cancelled')h+='<div id="pay-'+esc(e.id)+'">'+evPayBox(e,b)+'</div>';
   if(b.pay.waiting)h+='<div class="info">Thank you – your payment screenshot is with the Sangam team for a check.</div>';
   h+=b.code?'<div style="text-align:center;margin-top:10px"><div class="qr" data-q="ERHSG:'+esc(b.code)+'" style="display:inline-block"></div><div style="margin-top:6px;font-weight:700">🎟️ Your entry ticket</div><div class="muted" style="font-size:13px">Show this QR code at the entrance. (Not for payment – you have already paid.)</div></div>':'<div class="qrlock">🔒 Your entry QR code appears here once your payment is confirmed.</div>';
   if(e.phase==='Open')h+='<div class="row" style="margin-top:10px;justify-content:center"><button class="btn sec sm" onclick="bookForm(\''+e.id+'\')">Change booking</button><button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="cancelBooking(\''+e.id+'\','+(b.pay.paid>0)+')">Cancel booking</button></div>';
