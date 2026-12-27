@@ -101,7 +101,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-28c';
+var APPV='2026-12-28d';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -831,7 +831,7 @@ function evCard(e,d){var cd=countdown(e),b=e.mine,dt=new Date(e.date+'T12:00:00'
   h+=whoList(e,b)+'<div style="margin-top:10px">'+priceSum(e,b.lines,e.tier||d.tier,S.ev.mtype,b)+'</div><div style="margin-top:6px">'+bstPill(b.pay.status)+(b.pay.paid?' <span class="muted">paid '+eur(b.pay.paid)+'</span>':'')+'</div>';
   if(b.pay.open>0&&!b.pay.waiting&&e.phase!=='Cancelled')h+='<div id="pay-'+esc(e.id)+'">'+evPayBox(e,b)+'</div>';
   if(b.pay.waiting)h+='<div class="info">Thank you – your payment screenshot is with the Sangam team for a check.</div>';
-  h+=b.code?'<div style="text-align:center;margin-top:10px"><div class="qr" data-q="ERHSG:'+esc(b.code)+'" style="display:inline-block"></div><div style="margin-top:6px;font-weight:700">🎟️ Your entry ticket</div><div class="muted" style="font-size:13px">Show this QR code at the entrance. (Not for payment – you have already paid.)</div></div>':'<div class="qrlock">🔒 Your entry QR code appears here once your payment is confirmed.</div>';
+  h+=b.code?'<div style="text-align:center;margin-top:10px"><div class="qr" data-q="ERHSG:'+esc(b.code)+'" style="display:inline-block"></div><div style="margin-top:6px;font-weight:700">🎟️ Your entry ticket</div><div class="muted" style="font-size:13px">Show this QR code at the entrance. (Not for payment – you have already paid.)</div></div>':'<div class="qrlock">🔒 Your entry QR code appears here once your payment is confirmed.</div>';if(b.receipt)h+='<div style="text-align:center;margin-top:8px"><button class="btn sec sm" onclick="openDoc2(\''+esc(b.receipt)+'\',\'\')">📄 Download receipt</button></div>';
   if(e.phase==='Open')h+='<div class="row" style="margin-top:10px;justify-content:center"><button class="btn sec sm" onclick="bookForm(\''+e.id+'\')">Change booking</button><button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="cancelBooking(\''+e.id+'\','+(b.pay.paid>0)+')">Cancel booking</button></div>';
   h+='</div>'}
  else if(e.phase==='Open')h+='<button class="bookbtn" style="margin-top:12px" onclick="bookForm(\''+e.id+'\')">Book now</button>'+(e.capacity?'<div class="muted" style="text-align:center;margin-top:6px">'+Math.max(0,e.capacity-e.booked)+' places left</div>':'');
