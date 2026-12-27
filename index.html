@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-27s';
+var APPV='2026-12-27t';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -181,7 +181,7 @@ function goHH(id){S.view='members';drawNav();openHH(id)}
 function render(){if(S.openSch&&S.data.user&&(S.data.user.admin||S.data.user.schoolStaff)){S.schSel=S.openSch;S.openSch='';S.view=S.data.user.admin?'regs':'schregs';if(S.data.user.admin)S.regSel=S.schSel}drawNav();if(S.data.user.kind==='guest'&&!S.data.guest&&S.view!=='schregs'){vGuestProfile();return}
  if(S.view!=='events'&&window.scanStop)scanStop();
  ({home:vHome,events:vEvents,regs:vRegs,schregs:vSchRegs,myexp:vMyExp,planner:vPlanner,members:vMembers,renewal:vRenewal,payments:vPayments,finance:vFinance,settings:vSettings,security:vSecurity}[S.view]||vHome)()}
-function go(v){S.finEv=null;if(v!==S.view)push({v:v});S.view=v;window.scrollTo(0,0);render()}
+function go(v){if(S.inTest&&testLeft()){testLeave(function(){go(v)});return}S.inTest=false;S.finEv=null;if(v!==S.view)push({v:v});S.view=v;window.scrollTo(0,0);render()}
 
 /* ---------------- member: my membership ---------------- */
 function vHome(){var d=S.data,h=d.household;
@@ -308,10 +308,15 @@ function drawTestBar(){var b=$('testbar');if(!b){b=document.createElement('div')
  b.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#b3261e;color:#fff;padding:8px 14px;font-size:14px;position:sticky;top:0;z-index:6';
  b.innerHTML='<b>🧪 TEST MODE</b><span>acting as <b>'+esc(a.name)+'</b> ('+esc(a.hh)+')</span><span style="flex:1"></span><label style="display:flex;gap:6px;align-items:center">Test date <input id="tdate" type="date" value="'+esc(a.date||'')+'" style="padding:3px 6px;border-radius:6px;border:0"></label><button class="btn sec sm" onclick="testDateSet()">Set</button>'+(a.date?'<button class="btn sec sm" onclick="testDateSet(1)">Real date</button>':'')+'<button class="btn sm" style="background:#fff;color:#b3261e" onclick="testStop()">■ Stop</button>'}
 function testApply(d){S.data=d;S.cache={};if(!d.consent){showConsent();return}render()}
-function testAs(pid){api('testStart',pid).then(function(d){S.view='home';testApply(d);toast('🧪 Test mode started')},function(){})}
-function testStop(){api('testStop').then(function(d){S.view='members';testApply(d);toast('Test mode stopped')},function(){})}
+function testAs(pid){api('testStart',pid).then(function(d){S.inTest=false;S.view='home';testApply(d);toast('🧪 Test mode started')},function(){})}
+function testStop(){api('testStop').then(function(d){S.view='members';S.data=d;S.cache={};drawNav();vTest();toast('Test mode stopped – back to the test families')},function(){})}
 function testDateSet(real){api('testDate',real?'':$('tdate').value).then(function(d){testApply(d);toast(real?'Real date again':'Test date set')},function(){})}
 function vTest(){$('app').innerHTML='<div class="spin">Loading…</div>';api('adminTestList').then(drawTest,function(){})}
+function testLeft(){var n=S.testN||{};return (n.f||0)+(n.i||0)}
+function testLeave(next){if(!S.inTest||!testLeft()){S.inTest=false;next();return}var n=S.testN;
+ openM('<h2>🧪 Delete the test data?</h2><p>You still have test data: <b>'+n.f+' test famil'+(n.f===1?'y':'ies')+'</b>'+(n.i?' and <b>'+n.i+' invite'+(n.i>1?'s':'')+'</b>':'')+'. It is hidden from other admins and not counted anywhere, but it is good practice to delete it when you have finished testing.</p><div style="display:flex;flex-direction:column;gap:8px"><button class="btn red" id="tlDel">🗑️ Delete all test data</button><button class="btn sec" id="tlKeep">Keep it for later</button></div>');
+ $('tlDel').onclick=function(){this.disabled=true;api('adminTestDelete').then(function(r){S.inTest=false;S.testN=null;$('modal').style.display='none';$('mbox').innerHTML='';toast('Test data deleted ('+r.files+' files)');next()},function(){})};
+ $('tlKeep').onclick=function(){S.inTest=false;$('modal').style.display='none';$('mbox').innerHTML='';next()}}
 function testScenCard(R){var L=R.families||[],IV=R.invites||[],SC=R.scenarios||[];
  var pick=function(sc){if(sc.invite){var iv=IV.filter(function(i){return i.name===sc.invite})[0];if(iv)return {pid:'inv:'+iv.id,who:iv.name+' (invited)'};var f=L.filter(function(x){return x.name==='Test applicant '+sc.invite})[0];return f&&f.people[0]?{pid:f.people[0].id,who:f.people[0].name+' (registered)'}:null}
   var fam=L.filter(function(x){return x.name===sc.label})[0];var ad=fam&&fam.people.filter(function(p){return p.kind==='adult'})[0];return ad?{pid:ad.id,who:ad.name}:null};
@@ -320,7 +325,7 @@ function testScenCard(R){var L=R.families||[],IV=R.invites||[],SC=R.scenarios||[
   SC.map(function(sc,i){var p=pick(sc);return '<div class="row" style="justify-content:space-between;border-top:1px solid #eee;padding:8px 0"><div><b>'+(i+1)+'. '+esc(sc.title)+'</b>'+(sc.later?' <span class="tag">needs '+esc(sc.later)+'</span>':'')+'<div class="muted" style="font-size:12px">'+(p?'as '+esc(p.who):'not created yet')+'</div></div>'+(p?'<button class="btn sm" onclick="testAs(\''+esc(p.pid)+'\')">Start</button>':'')+'</div>'}).join('')+
   (missing?'<button class="btn gold" style="margin-top:8px" onclick="testSeed(this)">Create the test scenarios</button>':'<button class="btn sec sm" style="margin-top:8px" onclick="testSeed(this)">New invite for scenario 1</button>')+'</div>'}
 function testSeed(b){b.disabled=true;b.textContent='⏳ Creating…';api('adminTestSeed').then(function(R){toast('✅ Test scenarios ready');drawTest(R)},function(){b.disabled=false})}
-function drawTest(R){var L=R.families||R,IV=R.invites||[],h=testScenCard(R)+'<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🧪 Test families</h2><button class="btn sec sm" onclick="vMembers()">← Members</button></div>'+
+function drawTest(R){var L=R.families||R,IV=R.invites||[];S.inTest=true;S.testN={f:L.length,i:IV.length};var h=testScenCard(R)+'<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🧪 Test families</h2><button class="btn sec sm" onclick="testLeave(vMembers)">← Members</button></div>'+
  '<p class="muted">Test families (ID TEST-…) are hidden from other admins and left out of member counts and finance. Tap <b>Test as</b> to use the app exactly as that person. Only data security admins can do this; every switch is logged.</p>';
  if(!L.length)h+='<p class="muted">No test families yet.</p>';
  L.forEach(function(f){h+='<div style="border:1px solid #ddd;border-radius:10px;padding:10px;margin:10px 0"><b>'+esc(f.name)+'</b> <span class="tag">'+esc(f.id)+'</span> <span class="muted">'+esc(f.type)+'</span>'+
