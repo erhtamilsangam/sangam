@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-27l';
+var APPV='2026-12-27m';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -206,7 +206,7 @@ function dueCard(h){var due=h.due,b=S.data.bank;if(!due)return '';var open=Math.
  if(waiting)return html+'<p>'+pill('Uploaded')+' Thank you – your payment screenshot is with the Sangam team for a check.</p></div>';
  if(due.declared===false&&!due.paid){var rp=S.data.household.people;
   return html+'<h3>Step 1 of 2 – check and confirm</h3><p class="muted">Everyone below continues in '+due.year+'. Untick anyone who is leaving the Sangam.</p>'+rp.map(function(p){return '<label style="display:block;margin:6px 0"><input type="checkbox" class="rstay" value="'+esc(p.id)+'" checked> '+esc(p.name)+' <span class="muted">· '+(p.kind==='adult'?'18+':'under 18')+(p.birthYear?' · '+esc(p.birthYear):'')+'</span></label>'}).join('')+
-  '<p class="muted" style="font-size:13px">To add a person, please contact the Sangam team.</p>'+
+  (S.data.household.type==='Family'?'<div style="margin:10px 0"><b>New children</b> <span class="muted">(under 18 on 1 January '+due.year+')</span><div id="raddk"></div><button type="button" class="btn sec sm" style="margin-top:6px" onclick="raddKid()">+ Add child</button></div><p class="muted" style="font-size:13px">To add an adult, please contact the Sangam team.</p>':'<p class="muted" style="font-size:13px">To add a person (this changes your membership to Family), please contact the Sangam team.</p>')+
   '<label style="display:block;margin:12px 0"><input type="checkbox" id="rdecl"> The members and details shown are correct and complete. I accept the Terms and Conditions '+due.year+' and the data protection notice of ERH Tamil Sangam e.V.</label>'+
   (due.student?'<label style="display:block;margin:12px 0"><input type="checkbox" id="rstud"> <b>Student declaration:</b> I declare that I am enrolled as a student (school or university) for the membership year '+due.year+'. I have given this information truthfully and to the best of my knowledge. I will inform ERH Tamil Sangam e.V. without delay if this changes. I understand that the Sangam may ask for proof of my student status, and that the Individual fee applies if I am no longer a student.</label>':'')+
   '<button class="btn" onclick="renewGo(this)">Confirm and continue to payment</button></div>'}
@@ -218,10 +218,11 @@ function dueCard(h){var due=h.due,b=S.data.bank;if(!due)return '';var open=Math.
  html+='<h3>After paying: upload the screenshot</h3><div class="row"><select id="pm"><option value="bank">Bank transfer</option>'+(b.paypal?'<option value="paypal">PayPal</option>':'')+'</select><input type="file" id="pf" accept="image/*,application/pdf"><button class="btn" onclick="upPay()">Send</button></div></div>';
  if(b.iban)html+='<div style="text-align:center"><div id="qr" data-p="'+esc(epc(b,open,due.reference))+'"></div><div style="margin-top:6px;font-weight:600">📱 Scan this code with your banking app</div><div class="muted" style="font-size:13px">“Scan &amp; transfer” / QR code / GiroCode – IBAN, amount and reference are filled in automatically.</div></div>';
  return html+'</div></div>'}
+function raddKid(){var d=document.createElement('div');d.className='row rkid';d.style.cssText='gap:6px;margin:6px 0';d.innerHTML='<input class="rkn" placeholder="Name" style="flex:2;min-width:140px"><input class="rky" type="number" inputmode="numeric" placeholder="Year of birth" style="flex:1;min-width:90px"><button type="button" class="btn sec sm" onclick="this.parentNode.remove()">✕</button>';$('raddk').appendChild(d)}
 function renewGo(b){var lv=[].slice.call(document.querySelectorAll('.rstay')).filter(function(x){return !x.checked}).map(function(x){return x.value});
  if(!$('rdecl').checked){toast('Please tick the declaration');return}
  if($('rstud')&&!$('rstud').checked){toast('Please tick the student declaration');return}
- b.disabled=true;b.textContent='⏳ Saving…';api('renewDeclare',{leaving:lv,declare:true,student:!!($('rstud')&&$('rstud').checked)}).then(function(d){S.data=d;render();toast('✅ Confirmed – now the payment')},function(){b.disabled=false;b.textContent='Confirm and continue to payment'})}
+ b.disabled=true;b.textContent='⏳ Saving…';api('renewDeclare',{leaving:lv,addChildren:[].slice.call(document.querySelectorAll('.rkid')).map(function(r){return {name:r.querySelector('.rkn').value,year:r.querySelector('.rky').value}}).filter(function(k){return k.name.trim()}),declare:true,student:!!($('rstud')&&$('rstud').checked)}).then(function(d){S.data=d;render();toast('✅ Confirmed – now the payment')},function(){b.disabled=false;b.textContent='Confirm and continue to payment'})}
 function sharePay(a,ref,what){var b=S.data.bank||{},who=(S.data.user&&(S.data.user.name||S.data.user.email))||'',amt=Number(a).toFixed(2).replace('.',',')+' €';
  var t='ERH Tamil Sangam e.V. – please pay for me\nThis is the payment for: '+what+(who?' ('+who+')':'')+'\nAmount: '+amt+'\nReference: '+ref+(b.iban?'\nAccount holder: '+b.holder+'\nIBAN: '+String(b.iban).replace(/\s/g,'')+(b.bic?'\nBIC: '+b.bic:''):'')+(b.paypal?'\nPayPal (Friends & Family, reference in the note): https://paypal.me/'+b.paypal+'/'+a+'EUR':'')+'\n\n📌 IMPORTANT: After paying, please send the payment screenshot back to me – I must upload it in the app, otherwise the payment cannot be confirmed.';
  var f=b.iban?payQRFile(b,a,ref,what,who):null;S.share={t:t,f:f};
