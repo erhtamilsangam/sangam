@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-27x';
+var APPV='2026-12-27y';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -377,9 +377,10 @@ function payQRFile(b,a,ref,what,who){try{if(!window.QRCode)return null;var d=doc
  var bin=atob(c.toDataURL('image/png').split(',')[1]),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
  return new File([u8],'ERH-payment-'+String(ref).replace(/[^A-Za-z0-9-]/g,'')+'.png',{type:'image/png'})}catch(e){return null}}
 function docsCard(h){if(!h.docs||!h.docs.length)return '';return '<div class="card"><h2>Documents</h2>'+h.docs.map(function(x){return '<div class="row" style="justify-content:space-between;border-bottom:1px solid #eee;padding:6px 0"><div><b>'+esc(x.title)+'</b><div class="muted" style="font-size:12px">'+fd(x.created)+'</div></div><button class="btn sec sm" onclick="openDoc(\''+esc(x.id)+'\')">Download</button></div>'}).join('')+'</div>'}
-function autoForm(){var a=S.data.household&&S.data.household.application;if(a&&a.status==='Yet to be signed'&&a.formDoc)setTimeout(function(){openDoc(a.formDoc)},600)}
+function autoForm(){var a=S.data.household&&S.data.household.application,fm=S.data.form;S.data.form=null;if(a&&a.status==='Yet to be signed'&&a.formDoc){if(fm&&fm.doc===a.formDoc)setTimeout(function(){dlData(fm)},300);else setTimeout(function(){openDoc(a.formDoc)},600)}}
 function openDoc(id){var own=S.data.household&&(S.data.household.docs||[]).some(function(x){return x.id===id});if(own)openDoc2(id,'');else askPurpose('doc:'+id,function(pp){openDoc2(id,pp)})}
-function openDoc2(id,pp){api('myDocument',id,pp).then(function(r){var bin=atob(r.data),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);var u=URL.createObjectURL(new Blob([a],{type:r.type}));var l=document.createElement('a');l.href=u;l.download=r.name;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},2000)},function(){})}
+function openDoc2(id,pp){api('myDocument',id,pp).then(dlData,function(){})}
+function dlData(r){var bin=atob(r.data),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);var u=URL.createObjectURL(new Blob([a],{type:r.type}));var l=document.createElement('a');l.href=u;l.download=r.name;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},2000)}
 function epc(b,amt,ref){return ['BCD','002','1','SCT',String(b.bic||'').replace(/\s/g,''),b.holder,String(b.iban||'').replace(/\s/g,''),'EUR'+Number(amt).toFixed(2),'','',ref].join('\n')}
 function drawQR(){var q=$('qr');if(q&&window.QRCode)new QRCode(q,{text:q.getAttribute('data-p'),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}
 function editMine(id){var p=S.data.household.people.filter(function(x){return x.id===id})[0];
