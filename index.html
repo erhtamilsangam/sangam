@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-27g';
+var APPV='2026-12-27h';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -242,13 +242,26 @@ function cpBtn(v){return '<button type="button" class="btn sec sm" style="paddin
 function cpVal(el){var v=el.getAttribute('data-v'),ok=function(){var t=el.textContent;el.textContent='✅ Copied';setTimeout(function(){el.textContent=t},1500)};
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(ok,function(){cpOld(v);ok()})}else{cpOld(v);ok()}}
 function cpOld(v){var a=document.createElement('textarea');a.value=v;a.style.cssText='position:fixed;left:-9999px';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
-/* v40e: QR picture = QR code + scan hint; details go in the message text */
+/* v40h (v40d picture restored): payment QR picture with all details */
 function payQRFile(b,a,ref,what,who){try{if(!window.QRCode)return null;var d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(d);
- new QRCode(d,{text:epc(b,a,ref),width:400,height:400,correctLevel:QRCode.CorrectLevel.M});var q=d.querySelector('canvas');if(!q){d.remove();return null}
- var W=480,H=560,c=document.createElement('canvas'),x=c.getContext('2d');c.width=W;c.height=H;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(q,40,36,400,400);d.remove();
- x.textAlign='center';x.fillStyle='#1a1f36';x.font='bold 21px sans-serif';x.fillText('📱 Scan this with your banking app',W/2,476);
- x.font='17px sans-serif';x.fillStyle='#5b6180';x.fillText('IBAN, amount and reference are filled in automatically',W/2,504);
- x.font='15px sans-serif';x.fillText(Number(a).toFixed(2).replace('.',',')+' € · '+ref,W/2,532);
+ new QRCode(d,{text:epc(b,a,ref),width:340,height:340,correctLevel:QRCode.CorrectLevel.M});var q=d.querySelector('canvas');if(!q){d.remove();return null}
+ var W=600,c=document.createElement('canvas'),x=c.getContext('2d'),L=[];c.width=W;c.height=1000;
+ function fit(txt,font,max){x.font=font;if(x.measureText(txt).width<=max)return [txt];var w=txt.split(' '),out=[],cur='';w.forEach(function(p){var t=cur?cur+' '+p:p;if(x.measureText(t).width>max&&cur){out.push(cur);cur=p}else cur=t});if(cur)out.push(cur);return out}
+ var y=0;function line(txt,font,col,gap){fit(txt,font,W-60).forEach(function(t,i){y+=i?Math.round(gap*.8):gap;L.push([t,font,col,y])})}
+ line('ERH Tamil Sangam e.V.','bold 28px sans-serif','#1a1f36',44);
+ line('This is the payment for:','16px sans-serif','#5b6180',34);
+ line(what+(who?' ('+who+')':''),'bold 22px sans-serif','#1a1f36',28);
+ var qy=y+18;y=qy+340;
+ line(Number(a).toFixed(2).replace('.',',')+' €','bold 34px sans-serif','#1a1f36',52);
+ line('Reference: '+ref,'bold 20px sans-serif','#1a1f36',34);
+ if(b.holder)line('Account holder: '+b.holder,'18px sans-serif','#1a1f36',30);
+ line('IBAN: '+String(b.iban).replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim(),'18px monospace','#1a1f36',28);
+ if(b.bic)line('BIC: '+b.bic,'18px sans-serif','#1a1f36',28);
+ if(b.paypal)line('PayPal: paypal.me/'+b.paypal+' (Friends & Family, reference in the note)','16px sans-serif','#1a1f36',28);
+ line('Scan the code with your banking app (GiroCode / Scan & transfer – also from a photo in the gallery).','15px sans-serif','#5b6180',34);
+ line('📌 IMPORTANT: After paying, please send the payment screenshot back – it must be uploaded in the app.','bold 17px sans-serif','#b3261e',32);
+ c.height=y+30;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.textAlign='center';
+ L.forEach(function(l){x.font=l[1];x.fillStyle=l[2];x.fillText(l[0],W/2,l[3])});x.drawImage(q,(W-340)/2,qy,340,340);d.remove();
  var bin=atob(c.toDataURL('image/png').split(',')[1]),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
  return new File([u8],'ERH-payment-'+String(ref).replace(/[^A-Za-z0-9-]/g,'')+'.png',{type:'image/png'})}catch(e){return null}}
 function docsCard(h){if(!h.docs||!h.docs.length)return '';return '<div class="card"><h2>Documents</h2>'+h.docs.map(function(x){return '<div class="row" style="justify-content:space-between;border-bottom:1px solid #eee;padding:6px 0"><div><b>'+esc(x.title)+'</b><div class="muted" style="font-size:12px">'+esc(x.id)+' · '+fd(x.created)+'</div></div><button class="btn sec sm" onclick="openDoc(\''+esc(x.id)+'\')">Download PDF</button></div>'}).join('')+'</div>'}
