@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-27e';
+var APPV='2026-12-27f';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -228,11 +228,12 @@ function sharePay(a,ref,what){var b=S.data.bank||{},who=(S.data.user&&(S.data.us
  openM('<h2>📤 Someone else is paying</h2><p class="muted">Send the payment details to the person who pays. They must send you the payment screenshot back – you upload it here.</p>'+
   (f?'<div style="text-align:center"><img src="'+URL.createObjectURL(f)+'" style="max-width:200px;width:100%;border:1px solid #ddd;border-radius:8px"></div>':'')+
   '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">'+
-  (canF?'<button class="btn" onclick="shareImg()">💬 Send in WhatsApp (QR picture + text)</button><div class="muted" style="font-size:12px;margin-top:-4px">Choose WhatsApp in the menu. The text is also copied – if it is missing under the picture, just paste it.</div><button class="btn sec" onclick="shareWA()">Send text only</button>'
-   :'<button class="btn" onclick="shareWA()">💬 Send text in WhatsApp</button>'+(f?'<button class="btn sec" onclick="saveImg()">⬇️ Save QR picture (to attach)</button>':''))+
+  (canF?'<button class="btn" onclick="shareImg()">💬 Share both (QR picture + bank details)</button><div class="muted" style="font-size:12px;margin-top:-4px">Choose WhatsApp – the bank details come as text under the picture. (Also copied: if missing, just paste.)</div><button class="btn sec" onclick="shareQR()">🖼️ Share QR picture</button>':'')+
+  '<button class="btn sec" onclick="shareWA()">📝 Share text with bank details</button>'+(f&&!canF?'<button class="btn sec" onclick="saveImg()">⬇️ Save QR picture</button>':'')+
   '<button class="btn sec" onclick="closeM()">Close</button></div>')}
 function shareWA(){window.open('https://wa.me/?text='+encodeURIComponent(S.share.t),'_blank')}
 function shareImg(){var x=S.share;try{navigator.clipboard&&navigator.clipboard.writeText(x.t)}catch(e){}navigator.share({files:[x.f],text:x.t}).catch(function(){})}
+function shareQR(){navigator.share({files:[S.share.f]}).catch(function(){})}
 function saveImg(){var f=S.share.f,u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},2000);toast('QR picture saved')}
 /* v40c: quick copy */
 function cpBtn(v){return '<button type="button" class="btn sec sm" style="padding:2px 8px;font-size:12px;margin-left:4px" data-v="'+esc(v)+'" onclick="cpVal(this)">📋 Copy</button>'}
