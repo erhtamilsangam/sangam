@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-25m';
+var APPV='2026-12-27a';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -198,18 +198,33 @@ function vHome(){var d=S.data,h=d.household;
  html+='<div class="card"><h2>Membership years</h2>'+(since(h.id)?'<p class="muted" style="margin-top:-4px">Member since '+since(h.id)+'</p>':'')+'<table><tr><th>Year</th><th>Type</th><th class="n">Fee</th><th>Status</th></tr>'+h.memberships.map(function(m){return '<tr><td>'+m.year+'</td><td>'+esc(m.type)+'</td><td class="n">'+(m.existing?'<span class="muted">–</span>':eur(m.fee))+'</td><td>'+(m.existing?'<span class="pill p-ok">Existing member</span>':pill(m.status))+'</td></tr>'}).join('')+'</table>';
  if(h.payments.length)html+='<h3>Payments</h3><div class="tw"><table><tr><th>Date</th><th>For</th><th class="n">Amount</th><th>Method</th><th>Status</th></tr>'+h.payments.map(function(p){return '<tr><td>'+fd(p.decidedAt||p.uploadedAt)+'</td><td>'+esc(p.purpose)+'</td><td class="n">'+eur(p.amount)+'</td><td>'+esc(p.method)+'</td><td>'+pill(p.status)+(p.status==='Not OK'&&p.note?'<div class="muted">'+esc(p.note)+'</div>':'')+'</td></tr>'}).join('')+'</table></div>';
  if(h.refunds.length)html+='<h3>Refunds</h3><table><tr><th>For</th><th class="n">Amount</th><th>Status</th></tr>'+h.refunds.map(function(r){return '<tr><td>'+esc(r.purpose)+'</td><td class="n">'+eur(r.amount)+'</td><td>'+pill(r.status)+(r.refundedAt?' '+fd(r.refundedAt):'')+'</td></tr>'}).join('')+'</table>';
- html+='</div>';$('app').innerHTML=html;drawQR()}
+ html+='</div>'+docsCard(h);$('app').innerHTML=html;drawQR()}
 function dueCard(h){var due=h.due,b=S.data.bank;if(!due)return '';var open=Math.round((due.fee-due.paid)*100)/100;
  var waiting=h.payments.some(function(p){return p.status==='Uploaded'&&p.purpose==='Membership '+due.year});
  var html='<div class="card"><h2>Membership '+due.year+'</h2>'+(due.test?'<div class="note" style="background:#fff3cd;color:#8a6d00;font-size:13px">🧪 TEST RUN – only test households see this. Test payments are not counted and will be deleted before the renewal goes live.</div>':'');
  if(waiting)return html+'<p>'+pill('Uploaded')+' Thank you – your payment screenshot is with the Sangam team for a check.</p></div>';
+ if(due.declared===false&&!due.paid){var rp=S.data.household.people;
+  return html+'<h3>Step 1 of 2 – check and confirm</h3><p class="muted">Everyone below continues in '+due.year+'. Untick anyone who is leaving the Sangam.</p>'+rp.map(function(p){return '<label style="display:block;margin:6px 0"><input type="checkbox" class="rstay" value="'+esc(p.id)+'" checked> '+esc(p.name)+' <span class="muted">· '+(p.kind==='adult'?'18+':'under 18')+(p.birthYear?' · '+esc(p.birthYear):'')+'</span></label>'}).join('')+
+  '<p class="muted" style="font-size:13px">To add a person, please contact the Sangam team.</p>'+
+  '<label style="display:block;margin:12px 0"><input type="checkbox" id="rdecl"> The members and details shown are correct and complete. I accept the Terms and Conditions '+due.year+' and the data protection notice of ERH Tamil Sangam e.V.</label>'+
+  (due.student?'<label style="display:block;margin:12px 0"><input type="checkbox" id="rstud"> <b>Student declaration:</b> I declare that I am enrolled as a student (school or university) for the membership year '+due.year+'. I have given this information truthfully and to the best of my knowledge. I will inform ERH Tamil Sangam e.V. without delay if this changes. I understand that the Sangam may ask for proof of my student status, and that the Individual fee applies if I am no longer a student.</label>':'')+
+  '<button class="btn" onclick="renewGo(this)">Confirm and continue to payment</button></div>'}
  html+='<div class="pay"><div><div class="kv"><b>Fee</b><div>'+eur(due.fee)+(due.paid?' · paid '+eur(due.paid)+' · <b>open '+eur(open)+'</b>':'')+'</div><b>Reference</b><div class="mono">'+esc(due.reference)+'</div>';
  if(b.iban)html+='<b>Account</b><div>'+esc(b.holder)+'<br><span class="mono">'+esc(String(b.iban).replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim())+'</span>'+(b.bic?'<br><span class="muted">BIC '+esc(b.bic)+'</span>':'')+'</div>';
  html+='</div><div class="info">Please use the reference exactly, so we can match your payment.'+(b.paypal?' PayPal: <a href="https://paypal.me/'+encodeURIComponent(b.paypal)+'/'+open+'EUR" target="_blank" rel="noopener">paypal.me/'+esc(b.paypal)+'</a> (Friends &amp; Family, reference in the note).':'')+'</div>';
+ html+='<button class="btn sec sm" style="margin-top:8px" onclick="sharePay('+open+',\''+esc(due.reference)+'\',\'Membership '+due.year+'\')">📤 Someone else is paying? Share this</button>';
  if(!b.iban&&!b.paypal)html+='<div class="note">Payment details are not set up yet.</div>';
  html+='<h3>After paying: upload the screenshot</h3><div class="row"><select id="pm"><option value="bank">Bank transfer</option>'+(b.paypal?'<option value="paypal">PayPal</option>':'')+'</select><input type="file" id="pf" accept="image/*,application/pdf"><button class="btn" onclick="upPay()">Send</button></div></div>';
  if(b.iban)html+='<div style="text-align:center"><div id="qr" data-p="'+esc(epc(b,open,due.reference))+'"></div><div style="margin-top:6px;font-weight:600">📱 Scan this code with your banking app</div><div class="muted" style="font-size:13px">“Scan &amp; transfer” / QR code / GiroCode – IBAN, amount and reference are filled in automatically.</div></div>';
  return html+'</div></div>'}
+function renewGo(b){var lv=[].slice.call(document.querySelectorAll('.rstay')).filter(function(x){return !x.checked}).map(function(x){return x.value});
+ if(!$('rdecl').checked){toast('Please tick the declaration');return}
+ if($('rstud')&&!$('rstud').checked){toast('Please tick the student declaration');return}
+ b.disabled=true;b.textContent='⏳ Saving…';api('renewDeclare',{leaving:lv,declare:true,student:!!($('rstud')&&$('rstud').checked)}).then(function(d){S.data=d;render();toast('✅ Confirmed – now the payment')},function(){b.disabled=false;b.textContent='Confirm and continue to payment'})}
+function sharePay(a,ref,what){var b=S.data.bank||{};var t='ERH Tamil Sangam e.V. – please pay for me\n'+what+'\nAmount: '+Number(a).toFixed(2).replace('.',',')+' €\nReference: '+ref+(b.iban?'\nAccount holder: '+b.holder+'\nIBAN: '+String(b.iban).replace(/\s/g,'')+(b.bic?'\nBIC: '+b.bic:''):'')+(b.paypal?'\nPayPal (Friends & Family, reference in the note): https://paypal.me/'+b.paypal+'/'+a+'EUR':'')+'\n\n📌 IMPORTANT: After paying, please send the payment screenshot back to me – I must upload it in the app, otherwise the payment cannot be confirmed.';
+ if(navigator.share){navigator.share({text:t}).catch(function(){})}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}}
+function docsCard(h){if(!h.docs||!h.docs.length)return '';return '<div class="card"><h2>Documents</h2>'+h.docs.map(function(x){return '<div class="row" style="justify-content:space-between;border-bottom:1px solid #eee;padding:6px 0"><div><b>'+esc(x.title)+'</b><div class="muted" style="font-size:12px">'+esc(x.id)+' · '+fd(x.created)+'</div></div><button class="btn sec sm" onclick="openDoc(\''+esc(x.id)+'\')">Download PDF</button></div>'}).join('')+'</div>'}
+function openDoc(id){api('myDocument',id).then(function(r){var bin=atob(r.data),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);var u=URL.createObjectURL(new Blob([a],{type:r.type}));var l=document.createElement('a');l.href=u;l.download=r.name;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},2000)},function(){})}
 function epc(b,amt,ref){return ['BCD','002','1','SCT',String(b.bic||'').replace(/\s/g,''),b.holder,String(b.iban||'').replace(/\s/g,''),'EUR'+Number(amt).toFixed(2),'','',ref].join('\n')}
 function drawQR(){var q=$('qr');if(q&&window.QRCode)new QRCode(q,{text:q.getAttribute('data-p'),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}
 function editMine(id){var p=S.data.household.people.filter(function(x){return x.id===id})[0];
