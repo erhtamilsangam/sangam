@@ -43,6 +43,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 #modal .box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px}
 #modal img.shot{max-width:100%;border-radius:8px;border:1px solid var(--ln)}
 .toast{display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2547;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;font-size:14px;max-width:90%}
+#slow{display:none;position:fixed;inset:0;background:rgba(20,24,50,.45);z-index:60;align-items:center;justify-content:center}#slow .sbox{background:#fff;border-radius:16px;padding:22px 26px;max-width:320px;width:86%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}#slow .sspin{width:34px;height:34px;margin:0 auto 10px;border:4px solid #e3e6f2;border-top-color:var(--g);border-radius:50%;animation:sspin 1s linear infinite}@keyframes sspin{to{transform:rotate(360deg)}}#slowm{font-weight:600;margin-bottom:6px}#slowc{font-size:34px;font-weight:700;color:var(--g);margin:4px 0}#slowh{font-size:13px}
 #busy{display:none;position:fixed;top:0;left:0;right:0;height:3px;background:var(--g);z-index:50}
 #busyl{display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#1f2547;color:#fff;padding:7px 14px;border-radius:999px;font-size:13px;z-index:51;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cursor:wait}.btn,nav button{transition:transform .08s}
@@ -98,9 +99,9 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
-<div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
+<div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-28b';
+var APPV='2026-12-28c';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -118,10 +119,16 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e
 var WRITES=/^(save|upload|accept|admin(Save|Remove|Onboard|Offboard|Decide|Record|Set)|fin|ev(Save|Publish|Cancel|Book|Upload|AdminBook|AdminPay|Checkin|RefundOverpaid)|logout)/;
 function busy(d,label){NB+=d;$('busy').style.display=NB>0?'block':'none';var l=$('busyl');
  if(NB>0){if(label)l.textContent=label;l.style.display='block';clearTimeout(BT);BT=setTimeout(function(){if(NB>0)l.textContent='⏳ Still working… slow connection'},5000)}else{l.style.display='none';clearTimeout(BT)}}
-function call(fn){var args=[].slice.call(arguments,1),w=WRITES.test(fn)&&!/^(evQuote)$/.test(fn),btn=null;
+/* v44g: steps that create or check documents take a few seconds – show a countdown so nobody thinks the app is stuck */
+var SLOW={renewDeclare:'Saving your renewal and preparing the documents…',applySubmit:'Creating your membership form…',upgradeSubmit:'Creating your updated membership form…',adminSavePerson:'Saving and updating the membership form…',applyUploadSigned:'Uploading your signed form…',uploadPayment:'Checking your payment screenshot…',evUploadPayment:'Checking your payment screenshot…',adminUploadForMember:'Checking the payment screenshot…',adminDecidePayment:'Confirming the payment and creating the receipt…',adminRemakeReceipt:'Creating the receipt…',myDocument:'Preparing your document…',adminAppFile:'Preparing the document…',memberCancel:'Ending the membership and informing the Sangam team…'};
+var SLOWT=null,SLOWN=0;
+function slowOn(msg){SLOWN++;if(SLOWN>1)return;var n=15;$('slowm').textContent=msg;$('slowc').textContent=n;$('slowh').textContent='seconds – please keep this page open';$('slow').style.display='flex';
+ SLOWT=setInterval(function(){n--;if(n>0){$('slowc').textContent=n}else{$('slowc').textContent='⏳';$('slowh').textContent='Almost done – please keep this page open';clearInterval(SLOWT);SLOWT=null}},1000)}
+function slowOff(){SLOWN=Math.max(0,SLOWN-1);if(SLOWN)return;if(SLOWT){clearInterval(SLOWT);SLOWT=null}$('slow').style.display='none'}
+function call(fn){var args=[].slice.call(arguments,1),w=WRITES.test(fn)&&!/^(evQuote)$/.test(fn),btn=null,sl=SLOW[fn];if(sl)slowOn(sl);
  if(LASTBTN&&Date.now()-LASTBTN.t<1500&&LASTBTN.el.isConnected&&!LASTBTN.el.disabled&&!LASTBTN.el.closest('nav')){btn=LASTBTN.el;LASTBTN=null;btn._h=btn.innerHTML;btn.disabled=true;btn.innerHTML='⏳ '+(w?'Saving…':'Loading…')}
  busy(1,fn==='googleLogin'?'⏳ Signing in…':w?'⏳ Saving…':'⏳ Loading…');
- var fin=false,done=function(ok){if(fin)return;fin=true;busy(-1);if(btn&&btn.isConnected){if(ok&&w){btn.innerHTML='✅ Saved';setTimeout(function(){if(btn.isConnected){btn.innerHTML=btn._h;btn.disabled=false}},900)}else{btn.innerHTML=btn._h;btn.disabled=false}}};
+ var fin=false,done=function(ok){if(fin)return;fin=true;busy(-1);if(sl)slowOff();if(btn&&btn.isConnected){if(ok&&w){btn.innerHTML='✅ Saved';setTimeout(function(){if(btn.isConnected){btn.innerHTML=btn._h;btn.disabled=false}},900)}else{btn.innerHTML=btn._h;btn.disabled=false}}};
  return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json()},function(){done(false);toast('⚠️ No internet connection');throw new Error('offline')})
  .then(function(r){if(r.ok){done(true);return r.data}done(false);var m=r.error||'Error';
   if(m==='LOGIN'){S.token='';localStorage.removeItem('erhsg_tok');showLogin();}else if(m==='CONSENT'){showConsent();}else toast('⚠️ '+m);throw new Error(m)},function(e){if(!fin){done(false);toast('⚠️ Something went wrong – please try again')}throw e})}
