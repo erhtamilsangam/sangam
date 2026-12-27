@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-27q';
+var APPV='2026-12-27r';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -443,7 +443,7 @@ function vRenewal(){$('app').innerHTML='<div class="spin">Loading…</div>';api(
 /* v5.2: renewal test run (admins) */
 function rtLoad(){api('renewTestInfo').then(function(r){S.rt=r;rtDraw()},function(){})}
 function rtDraw(){var r=S.rt,c=$('rtc');if(!c||!r)return;var n=r.counts,tot=n.payments+n.refunds+n.memberships;
- if(r.mode==='live'){c.innerHTML='<div class="card" style="border-left:4px solid var(--ok)"><h3 style="margin:0">✅ Renewal '+r.year+' is live</h3><p class="muted" style="margin:6px 0 0">All members who paid '+(r.year-1)+' see the '+r.year+' fee in their app from '+(r.start?fd(r.start):'the opening date')+'.</p></div>';return}
+ if(r.mode==='live'){var td=new Date().toISOString().slice(0,10),op=r.start&&td>=r.start;c.innerHTML='<div class="card" style="border-left:4px solid var(--ok)"><h3 style="margin:0">'+(op?'✅ Renewal '+r.year+' is open':'📅 Renewal '+r.year+' opens on '+(r.start?fd(r.start):'– opening date not set'))+'</h3><p class="muted" style="margin:6px 0 0">'+(op?'All members who paid '+(r.year-1)+' see the '+r.year+' fee in their app.':'From that day, all members who paid '+(r.year-1)+' see the '+r.year+' fee in their app. Opening date, grace period and fees are in Settings.')+'</p><p class="muted" style="margin:6px 0 0;font-size:13px">🧪 To try the renewal before it opens, use <b>Members → Test families</b> (scenarios 2, 3 and 5).</p></div>';return}
  c.innerHTML='<div class="card" style="border-left:4px solid #d9b44a;background:#fffbea"><h3 style="margin:0">🧪 Test run – renewal '+r.year+'</h3>'+
   '<p style="margin:6px 0">Only the <b>test households</b> below see the '+r.year+' renewal – already now, before the opening date. Everything they pay for '+r.year+' is <b>not counted in finance</b> and can be deleted. All other members see nothing until you switch it live.</p>'+
   '<div style="margin:8px 0"><b>Test households ('+r.households.length+')</b><div class="muted" style="font-size:13px">'+(r.households.length?r.households.map(function(h){return esc(h.name)}).join(' · '):'none')+'</div><div class="muted" style="font-size:12px;margin-top:2px">Households of all Sangam admins, plus the emails below.</div></div>'+
