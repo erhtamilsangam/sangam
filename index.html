@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-27b';
+var APPV='2026-12-27c';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -209,8 +209,8 @@ function dueCard(h){var due=h.due,b=S.data.bank;if(!due)return '';var open=Math.
   '<label style="display:block;margin:12px 0"><input type="checkbox" id="rdecl"> The members and details shown are correct and complete. I accept the Terms and Conditions '+due.year+' and the data protection notice of ERH Tamil Sangam e.V.</label>'+
   (due.student?'<label style="display:block;margin:12px 0"><input type="checkbox" id="rstud"> <b>Student declaration:</b> I declare that I am enrolled as a student (school or university) for the membership year '+due.year+'. I have given this information truthfully and to the best of my knowledge. I will inform ERH Tamil Sangam e.V. without delay if this changes. I understand that the Sangam may ask for proof of my student status, and that the Individual fee applies if I am no longer a student.</label>':'')+
   '<button class="btn" onclick="renewGo(this)">Confirm and continue to payment</button></div>'}
- html+='<div class="pay"><div><div class="kv"><b>Fee</b><div>'+eur(due.fee)+(due.paid?' · paid '+eur(due.paid)+' · <b>open '+eur(open)+'</b>':'')+'</div><b>Reference</b><div class="mono">'+esc(due.reference)+'</div>';
- if(b.iban)html+='<b>Account</b><div>'+esc(b.holder)+'<br><span class="mono">'+esc(String(b.iban).replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim())+'</span>'+(b.bic?'<br><span class="muted">BIC '+esc(b.bic)+'</span>':'')+'</div>';
+ html+='<div class="pay"><div><div class="kv"><b>Fee</b><div>'+eur(due.fee)+(due.paid?' · paid '+eur(due.paid)+' · <b>open '+eur(open)+'</b>':'')+'</div><b>Reference</b><div><span class="mono">'+esc(due.reference)+'</span> '+cpBtn(due.reference)+'</div>';
+ if(b.iban)html+='<b>Account</b><div>'+esc(b.holder)+'<br><span class="mono">'+esc(String(b.iban).replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim())+'</span>'+' '+cpBtn(String(b.iban).replace(/\s/g,''))+(b.bic?'<br><span class="muted">BIC '+esc(b.bic)+'</span>':'')+'</div>';
  html+='</div><div class="info">Please use the reference exactly, so we can match your payment.'+(b.paypal?' PayPal: <a href="https://paypal.me/'+encodeURIComponent(b.paypal)+'/'+open+'EUR" target="_blank" rel="noopener">paypal.me/'+esc(b.paypal)+'</a> (Friends &amp; Family, reference in the note).':'')+'</div>';
  html+='<button class="btn sec sm" style="margin-top:8px" onclick="sharePay('+open+',\''+esc(due.reference)+'\',\'Membership '+due.year+'\')">📤 Someone else is paying? Share this</button>';
  if(!b.iban&&!b.paypal)html+='<div class="note">Payment details are not set up yet.</div>';
@@ -226,6 +226,11 @@ function sharePay(a,ref,what){var b=S.data.bank||{};var t='ERH Tamil Sangam e.V.
  if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:t}).catch(function(){});return}
  if(navigator.share){navigator.share({text:t}).catch(function(){})}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
  if(f){var u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},2000);toast('QR code saved as picture – please send it too')}}
+/* v40c: quick copy */
+function cpBtn(v){return '<button type="button" class="btn sec sm" style="padding:2px 8px;font-size:12px;margin-left:4px" data-v="'+esc(v)+'" onclick="cpVal(this)">📋 Copy</button>'}
+function cpVal(el){var v=el.getAttribute('data-v'),ok=function(){var t=el.textContent;el.textContent='✅ Copied';setTimeout(function(){el.textContent=t},1500)};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(ok,function(){cpOld(v);ok()})}else{cpOld(v);ok()}}
+function cpOld(v){var a=document.createElement('textarea');a.value=v;a.style.cssText='position:fixed;left:-9999px';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
 /* v40b: payment QR as a picture for sharing */
 function payQRFile(b,a,ref,what){try{if(!window.QRCode)return null;var d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(d);
  new QRCode(d,{text:epc(b,a,ref),width:360,height:360,correctLevel:QRCode.CorrectLevel.M});var q=d.querySelector('canvas');if(!q){d.remove();return null}
@@ -448,7 +453,7 @@ function priceTable(e,tier){var m=e.meal||{},fo=m.mode!=='none'&&m.on!==false&&(
  if(rs.length)h+='<p class="muted" style="font-size:12px">Discounts: '+rs.map(function(r){return esc(ruleText(r,e))}).join(' · ')+(rs.length>1?(e.stack?' (all apply)':' (the biggest one applies)'):'')+'</p>';
  return h}
 function discText(){return ''}
-function evPayBox(e,b){var bk=S.data.bank,open=b.pay.open,h='<div class="paybox"><h4>💳 How to pay '+eur(open)+'</h4><div class="info" style="margin-top:0"><b>To pay: '+eur(open)+'</b> · reference <span class="mono">'+esc(b.reference)+'</span>'+(bk.iban?'<br>'+esc(bk.holder)+' · <span class="mono">'+esc(String(bk.iban).replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim())+'</span>':'')+(bk.paypal?'<br>PayPal: <a href="https://paypal.me/'+encodeURIComponent(bk.paypal)+'/'+open+'EUR" target="_blank" rel="noopener">paypal.me/'+esc(bk.paypal)+'</a>':'')+'</div>';
+function evPayBox(e,b){var bk=S.data.bank,open=b.pay.open,h='<div class="paybox"><h4>💳 How to pay '+eur(open)+'</h4><div class="info" style="margin-top:0"><b>To pay: '+eur(open)+'</b> · reference <span class="mono">'+esc(b.reference)+'</span> '+cpBtn(b.reference)+(bk.iban?'<br>'+esc(bk.holder)+' · <span class="mono">'+esc(String(bk.iban).replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim())+'</span>'+' '+cpBtn(String(bk.iban).replace(/\s/g,'')):'')+(bk.paypal?'<br>PayPal: <a href="https://paypal.me/'+encodeURIComponent(bk.paypal)+'/'+open+'EUR" target="_blank" rel="noopener">paypal.me/'+esc(bk.paypal)+'</a>':'')+'</div><button class="btn sec sm" style="margin-top:8px" data-a="'+open+'" data-r="'+esc(b.reference)+'" data-w="'+esc('Event: '+e.title)+'" onclick="sharePay(Number(this.dataset.a),this.dataset.r,this.dataset.w)">📤 Someone else is paying? Share this</button>';
  if(bk.iban)h+='<div class="payqr"><div class="qr" data-q="'+esc(epc(bk,open,b.reference))+'"></div><div><b>📱 Pay by bank transfer: scan this code with your banking app</b><div class="muted" style="font-size:13px;margin-top:4px">In your banking app choose “scan &amp; transfer” / “QR code” / GiroCode. IBAN, amount and reference are filled in automatically – just confirm.</div><div class="muted" style="font-size:12px;margin-top:4px">This code is for <b>payment only</b> – it is not your entry ticket.</div></div></div>';
  return h+'<div style="font-size:13px;font-weight:600;margin:10px 0 4px">After paying, send us the screenshot:</div><div class="row"><select id="epm'+e.id+'"><option value="bank">Bank transfer</option>'+(bk.paypal?'<option value="paypal">PayPal</option>':'')+'</select><input type="file" id="epf'+e.id+'" accept="image/*,application/pdf"><button class="btn sm" onclick="evUp(\''+e.id+'\')">Send screenshot</button></div></div>'}
 function drawQRs(){if(!window.QRCode)return;[].forEach.call(document.querySelectorAll('.qr[data-q]'),function(q){if(q._d)return;q._d=1;new QRCode(q,{text:q.getAttribute('data-q'),width:150,height:150,correctLevel:QRCode.CorrectLevel.M})})}
