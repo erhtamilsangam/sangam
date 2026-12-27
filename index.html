@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-27i';
+var APPV='2026-12-27j';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -148,7 +148,7 @@ function initG(){if(!(window.google&&google.accounts&&google.accounts.id)){setTi
   if(!x.ok){$('lgm').textContent=x.msg;return}S.token=x.token;localStorage.setItem('erhsg_tok',x.token);boot()},function(){$('lgm').textContent='Sign-in failed. Please try again.'})}});
  google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with'})}
 function doLogout(){call('logout',S.token).catch(function(){});S.token='';S.data=null;localStorage.removeItem('erhsg_tok');showLogin()}
-function showConsent(){$('hdr').style.display='flex';$('nav').style.display='none';
+function showConsent(){drawTestBar();$('hdr').style.display='flex';$('nav').style.display='none';
  if(S.data&&S.data.user&&S.data.user.kind==='guest'){$('app').innerHTML='<div class="card" style="max-width:640px;margin:20px auto"><h2>Data protection – non-member guests</h2>'+
  '<p>You are not a member of ERH Tamil Sangam e.V. For your event bookings the app keeps only:</p><ul style="font-size:14px;line-height:1.5">'+
  '<li>your email address (Google login),</li><li>the name of the primary contact and a phone / WhatsApp number,</li><li>your bookings (number of people per age group, meal choice) and payments.</li></ul>'+
@@ -173,7 +173,7 @@ function since(id){var m=String(id||'').match(/^ERHTS-(\d{4})-/);return m?Number
 function memBadge(){var h=S.data.household;if(!h)return null;var y=S.data.year,paid=h.memberships.filter(function(m){return m.status==='Paid'}).map(function(m){return m.year});
  if(h.state==='member')return {cls:'',y:Math.max.apply(null,paid.filter(function(x){return x<=y+1}).concat([y])),txt:'Member'};
  if(h.state==='grace')return {cls:'gr',y:y-1,txt:'Member – renewal due'};return null}
-function drawNav(){var u=S.data.user;$('hdr').style.display='flex';$('who').textContent=u.name||u.email;var sb=$('ssoB');if(sb)sb.style.display=u.school?'':'none';var mb=memBadge();$('hbadge').innerHTML=mb?'<span class="hb">✓ '+esc(mb.txt)+' '+mb.y+'</span>':'';
+function drawNav(){var u=S.data.user;$('hdr').style.display='flex';drawTestBar();$('who').textContent=u.name||u.email;var sb=$('ssoB');if(sb)sb.style.display=u.school?'':'none';var mb=memBadge();$('hbadge').innerHTML=mb?'<span class="hb">✓ '+esc(mb.txt)+' '+mb.y+'</span>':'';
  var t=tabs();if(!t.some(function(x){return x[0]===S.view}))S.view=t[0][0];
  $('nav').style.display=t.length>1?'flex':'none';
  $('nav').innerHTML=t.map(function(x){return '<button class="'+(x[0]===S.view?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
@@ -237,6 +237,31 @@ function shareImg(){var x=S.share;try{navigator.clipboard&&navigator.clipboard.w
 function copyShare(q){var v=S.share.t;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).catch(function(){cpOld(v)})}else cpOld(v);if(!q)toast('✅ Text copied – paste it in WhatsApp')}
 function shareQR(){copyShare(1);toast('✅ Text copied – paste it in WhatsApp');navigator.share({files:[S.share.f]}).catch(function(){})}
 function saveImg(){copyShare(1);var f=S.share.f,u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},2000);toast('✅ Picture saved and text copied')}
+/* v42a: test mode */
+function drawTestBar(){var b=$('testbar');if(!b){b=document.createElement('div');b.id='testbar';var h=$('hdr');h.parentNode.insertBefore(b,h.nextSibling)}
+ var a=S.data&&S.data.user&&S.data.user.acting;if(!a){b.style.display='none';b.innerHTML='';return}
+ b.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#b3261e;color:#fff;padding:8px 14px;font-size:14px;position:sticky;top:0;z-index:6';
+ b.innerHTML='<b>🧪 TEST MODE</b><span>acting as <b>'+esc(a.name)+'</b> ('+esc(a.hh)+')</span><span style="flex:1"></span><label style="display:flex;gap:6px;align-items:center">Test date <input id="tdate" type="date" value="'+esc(a.date||'')+'" style="padding:3px 6px;border-radius:6px;border:0"></label><button class="btn sec sm" onclick="testDateSet()">Set</button>'+(a.date?'<button class="btn sec sm" onclick="testDateSet(1)">Real date</button>':'')+'<button class="btn sm" style="background:#fff;color:#b3261e" onclick="testStop()">■ Stop</button>'}
+function testApply(d){S.data=d;S.cache={};if(!d.consent){showConsent();return}render()}
+function testAs(pid){api('testStart',pid).then(function(d){S.view='home';testApply(d);toast('🧪 Test mode started')},function(){})}
+function testStop(){api('testStop').then(function(d){S.view='members';testApply(d);toast('Test mode stopped')},function(){})}
+function testDateSet(real){api('testDate',real?'':$('tdate').value).then(function(d){testApply(d);toast(real?'Real date again':'Test date set')},function(){})}
+function vTest(){$('app').innerHTML='<div class="spin">Loading…</div>';api('adminTestList').then(drawTest,function(){})}
+function drawTest(L){var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🧪 Test families</h2><button class="btn sec sm" onclick="vMembers()">← Members</button></div>'+
+ '<p class="muted">Test families (ID TEST-…) are hidden from other admins and left out of member counts and finance. Tap <b>Test as</b> to use the app exactly as that person. Only data security admins can do this; every switch is logged.</p>';
+ if(!L.length)h+='<p class="muted">No test families yet.</p>';
+ L.forEach(function(f){h+='<div style="border:1px solid #ddd;border-radius:10px;padding:10px;margin:10px 0"><b>'+esc(f.name)+'</b> <span class="tag">'+esc(f.id)+'</span> <span class="muted">'+esc(f.type)+'</span>'+
+  f.people.map(function(p){return '<div class="row" style="justify-content:space-between;border-top:1px solid #eee;padding:6px 0;margin-top:6px"><div>'+esc(p.name)+' <span class="muted">· '+esc(p.birthYear||'?')+' · '+(p.kind==='adult'?'18+':'under 18')+(p.roles.length?' · '+esc(p.roles.join(', ')):'')+(p.left?' · left '+esc(p.left):'')+'</span></div>'+(p.kind==='adult'?'<button class="btn sm" onclick="testAs(\''+esc(p.id)+'\')">Test as</button>':'')+'</div>'}).join('')+'</div>'});
+ h+='</div><div class="card"><h2>+ New test family</h2><label class="f">Name of the test family</label><input id="tfl" value="Test Family '+(L.length+1)+'">'+
+ '<label class="f">Membership</label><select id="tft"><option>Family</option><option>Individual</option><option>Student</option></select>'+
+ '<label class="f">People – one per line: Name, birth year (optional: , role e.g. finance)</label><textarea id="tfp" rows="6" style="width:100%">Test Parent A, 1980\nTest Parent B, 1982\nTest Child 18plus, 2008\nTest Child turns 18 in 2027, 2009\nTest Child small, 2016</textarea>'+
+ '<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="tfpaid" checked> Already a member last year (so the renewal can be tested)</label>'+
+ '<div class="row" style="margin-top:12px"><button class="btn" onclick="testCreate()">Create test family</button></div></div>'+
+ (L.length?'<div class="card"><h2>Clean up</h2><p class="muted">Deletes all test families with their payments, documents, declarations and files.</p><button class="btn red" onclick="testDelAll()">Delete all test data</button></div>':'');
+ $('app').innerHTML=h}
+function testCreate(){var ppl=$('tfp').value.split('\n').map(function(l){var x=l.split(',').map(function(t){return t.trim()});return {name:x[0],year:x[1]||'',roles:x[2]||''}}).filter(function(p){return p.name});
+ api('adminTestFamily',{label:$('tfl').value,type:$('tft').value,people:ppl,paidLastYear:$('tfpaid').checked}).then(function(L){toast('✅ Test family created');drawTest(L)},function(){})}
+function testDelAll(){if(!confirm('Delete ALL test families with their payments, documents, declarations and files? This cannot be undone.'))return;api('adminTestDelete').then(function(r){toast('Deleted test data ('+r.files+' files)');vTest()},function(){})}
 /* v40c: quick copy */
 function cpBtn(v){return '<button type="button" class="btn sec sm" style="padding:2px 8px;font-size:12px;margin-left:4px" data-v="'+esc(v)+'" onclick="cpVal(this)">📋 Copy</button>'}
 function cpVal(el){var v=el.getAttribute('data-v'),ok=function(){var t=el.textContent;el.textContent='✅ Copied';setTimeout(function(){el.textContent=t},1500)};
@@ -280,9 +305,9 @@ function upPay(){fileData($('pf').files[0],function(data){api('uploadPayment',{m
 /* ---------------- admin: members ---------------- */
 function vMembers(){$('app').innerHTML='<div class="spin">Loading…</div>';api('adminHouseholds').then(function(d){S.cache.hh=d;drawMembers()},function(){})}
 function drawMembers(){var d=S.cache.hh,f=S.cache.mf||{q:'',st:'active'},L=d.list;
- var act=L.filter(function(h){return h.status!=='Left'}),cnt=function(s){return act.filter(function(h){return h.state===s}).length};
+ var act=L.filter(function(h){return h.status!=='Left'&&String(h.id).indexOf('TEST-')!==0}),cnt=function(s){return act.filter(function(h){return h.state===s}).length};
  var html='<div class="kpis"><div class="kpi"><div class="l">Memberships (active)</div><div class="v">'+act.length+'</div></div><div class="kpi"><div class="l">People</div><div class="v">'+act.reduce(function(a,h){return a+h.adults+h.children},0)+'</div></div><div class="kpi"><div class="l">Members '+d.year+'</div><div class="v">'+cnt('member')+'</div></div><div class="kpi"><div class="l">Fee open / grace</div><div class="v">'+(cnt('open')+cnt('grace'))+'</div></div></div>';
- html+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Members</h2><button class="btn gold" onclick="onboardForm()">+ New member</button></div><div class="row" style="margin:12px 0"><input id="mq" placeholder="Search name, email or ID" value="'+esc(f.q)+'" oninput="S.cache.mf={q:this.value,st:$(\'ms\').value};drawMemTable()" style="flex:1;min-width:180px"><select id="ms" onchange="S.cache.mf={q:$(\'mq\').value,st:this.value};drawMemTable()">'+
+ html+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Members</h2>'+(S.data.user.canTest?'<button class="btn sec" onclick="vTest()">🧪 Test families</button> ':'')+'<button class="btn gold" onclick="onboardForm()">+ New member</button></div><div class="row" style="margin:12px 0"><input id="mq" placeholder="Search name, email or ID" value="'+esc(f.q)+'" oninput="S.cache.mf={q:this.value,st:$(\'ms\').value};drawMemTable()" style="flex:1;min-width:180px"><select id="ms" onchange="S.cache.mf={q:$(\'mq\').value,st:this.value};drawMemTable()">'+
  [['active','Active'],['member','Member '+d.year],['open','Fee open'],['grace','Grace period'],['lapsed','Not renewed'],['left','Left'],['all','All']].map(function(o){return '<option value="'+o[0]+'"'+(f.st===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div><div id="mt"></div></div>';
  $('app').innerHTML=html;drawMemTable()}
 function drawMemTable(){var d=S.cache.hh,q=$('mq').value.toLowerCase().trim(),st=$('ms').value;
