@@ -100,7 +100,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div>
 <script>
-var APPV='2026-12-27k';
+var APPV='2026-12-27l';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -298,7 +298,15 @@ function testAs(pid){api('testStart',pid).then(function(d){S.view='home';testApp
 function testStop(){api('testStop').then(function(d){S.view='members';testApply(d);toast('Test mode stopped')},function(){})}
 function testDateSet(real){api('testDate',real?'':$('tdate').value).then(function(d){testApply(d);toast(real?'Real date again':'Test date set')},function(){})}
 function vTest(){$('app').innerHTML='<div class="spin">Loading…</div>';api('adminTestList').then(drawTest,function(){})}
-function drawTest(R){var L=R.families||R,IV=R.invites||[],h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🧪 Test families</h2><button class="btn sec sm" onclick="vMembers()">← Members</button></div>'+
+function testScenCard(R){var L=R.families||[],IV=R.invites||[],SC=R.scenarios||[];
+ var pick=function(sc){if(sc.invite){var iv=IV.filter(function(i){return i.name===sc.invite})[0];if(iv)return {pid:'inv:'+iv.id,who:iv.name+' (invited)'};var f=L.filter(function(x){return x.name==='Test applicant '+sc.invite})[0];return f&&f.people[0]?{pid:f.people[0].id,who:f.people[0].name+' (registered)'}:null}
+  var fam=L.filter(function(x){return x.name===sc.label})[0];var ad=fam&&fam.people.filter(function(p){return p.kind==='adult'})[0];return ad?{pid:ad.id,who:ad.name}:null};
+ var missing=SC.some(function(sc){return !pick(sc)});
+ return '<div class="card"><h2>🧪 Test scenarios</h2><p class="muted">Ready-made fake families. Tap <b>Start</b> to use the app as that person; the red bar shows you are in test mode, <b>■ Stop</b> brings you back.</p>'+
+  SC.map(function(sc,i){var p=pick(sc);return '<div class="row" style="justify-content:space-between;border-top:1px solid #eee;padding:8px 0"><div><b>'+(i+1)+'. '+esc(sc.title)+'</b>'+(sc.later?' <span class="tag">needs '+esc(sc.later)+'</span>':'')+'<div class="muted" style="font-size:12px">'+(p?'as '+esc(p.who):'not created yet')+'</div></div>'+(p?'<button class="btn sm" onclick="testAs(\''+esc(p.pid)+'\')">Start</button>':'')+'</div>'}).join('')+
+  (missing?'<button class="btn gold" style="margin-top:8px" onclick="testSeed(this)">Create the test scenarios</button>':'<button class="btn sec sm" style="margin-top:8px" onclick="testSeed(this)">New invite for scenario 1</button>')+'</div>'}
+function testSeed(b){b.disabled=true;b.textContent='⏳ Creating…';api('adminTestSeed').then(function(R){toast('✅ Test scenarios ready');drawTest(R)},function(){b.disabled=false})}
+function drawTest(R){var L=R.families||R,IV=R.invites||[],h=testScenCard(R)+'<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🧪 Test families</h2><button class="btn sec sm" onclick="vMembers()">← Members</button></div>'+
  '<p class="muted">Test families (ID TEST-…) are hidden from other admins and left out of member counts and finance. Tap <b>Test as</b> to use the app exactly as that person. Only data security admins can do this; every switch is logged.</p>';
  if(!L.length)h+='<p class="muted">No test families yet.</p>';
  L.forEach(function(f){h+='<div style="border:1px solid #ddd;border-radius:10px;padding:10px;margin:10px 0"><b>'+esc(f.name)+'</b> <span class="tag">'+esc(f.id)+'</span> <span class="muted">'+esc(f.type)+'</span>'+
