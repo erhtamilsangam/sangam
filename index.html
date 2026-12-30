@@ -102,7 +102,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-30a';
+var APPV='2026-12-30b';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -400,7 +400,8 @@ function autoForm(){var a=S.data.household&&S.data.household.application,fm=S.da
 function openDoc(id){var own=S.data.household&&(S.data.household.docs||[]).some(function(x){return x.id===id});if(own)openDoc2(id,'');else askPurpose('doc:'+id,function(pp){openDoc2(id,pp)})}
 function openDoc2(id,pp){api('myDocument',id,pp).then(dlData,function(){})}
 function dlData(r){var bin=atob(r.data),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);var u=URL.createObjectURL(new Blob([a],{type:r.type}));var l=document.createElement('a');l.href=u;l.download=r.name;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},2000)}
-function epc(b,amt,ref){return ['BCD','002','1','SCT',String(b.bic||'').replace(/\s/g,''),b.holder,String(b.iban||'').replace(/\s/g,''),'EUR'+Number(amt).toFixed(2),'','',ref].join('\n')}
+function epcA(x){return String(x||'').replace(/[–—]/g,'-').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/Ä/g,'Ae').replace(/Ö/g,'Oe').replace(/Ü/g,'Ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'')} /* v53: the QR library only handles plain characters */
+function epc(b,amt,ref){return ['BCD','002','1','SCT',String(b.bic||'').replace(/\s/g,''),epcA(b.holder),String(b.iban||'').replace(/\s/g,''),'EUR'+Number(amt).toFixed(2),'','',epcA(ref)].join('\n')}
 function drawQR(){var q=$('qr');if(q&&window.QRCode)new QRCode(q,{text:q.getAttribute('data-p'),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}
 function editMine(id){var p=S.data.household.people.filter(function(x){return x.id===id})[0];
  openM('<h2>Edit</h2><label class="f">Name</label><input id="en" value="'+esc(p.name)+'"><label class="f">Year of birth</label><input id="ed" type="number" inputmode="numeric" min="1900" max="'+S.data.year+'" placeholder="e.g. 1985" value="'+esc(p.birthYear)+'">'+(p.kind==='adult'?'<label class="f">WhatsApp</label><input id="ew" value="'+esc(p.whatsapp)+'" placeholder="+49 …">':'')+
@@ -811,7 +812,7 @@ function priceTable(e,tier){var m=e.meal||{},fo=m.mode!=='none'&&m.on!==false&&(
  return h}
 function discText(){return ''}
 /* v53: food from caterers – family side */
-function fdSt(o){return o.status==='Cancelled'?'Cancelled':o.status==='Checking'?'Checking':o.open>0?'Unpaid':'Paid'}
+function fdSt(o){return o.status==='Cancelled'?'Cancelled':o.status==='Checking'?'Checking':o.open>0?'Unpaid':o.toPay<=0&&!o.paid?'Free':'Paid'}
 function fdItems(s,o){var dm={};(s.dishes||[]).forEach(function(d){dm[d.id]=d.name});return Object.keys(o.items||{}).map(function(k){return o.items[k]+'× '+esc(dm[k]||k)}).join(' · ')}
 function fdBlock(e,b){var L=e.stalls||[];if(!L.length)return '';var f=e.food||{orders:[]},cr=f.credit,h='<div class="fdb"><h3 style="margin:12px 0 6px">🍛 Food from caterers</h3>'+(cr&&cr.split==='free'?'<div class="fdcr">🎁 Sangam food credit for your pre-orders: <b>'+eur(cr.left)+'</b> left'+(cr.left<cr.amt?' (of '+eur(cr.amt)+')':'')+'</div>':'');
  L.forEach(function(s){var o=f.orders.filter(function(x){return x.stall===s.id})[0];h+='<div class="fds"><div class="row" style="justify-content:space-between"><b>'+esc(s.letter)+' · '+esc(s.name)+'</b><span class="muted" style="font-size:12px">'+(s.pre?(s.win==='open'?'Pre-order until '+fdt(s.close):s.win==='soon'?'Pre-orders open '+fdt(s.open):'Pre-orders closed'):'Sold at the counter on the day')+'</span></div><div class="muted" style="font-size:13px">'+(s.dishes||[]).map(function(d){return esc(d.name)+' '+eur(d.price)}).join(' · ')+'</div>'+(s.pre&&cr&&cr.split==='fixed'&&s.credit?'<div class="fdcr" style="margin-top:4px">🎁 Sangam food credit at this stall: <b>'+eur(s.credit)+'</b></div>':'');
@@ -1061,7 +1062,7 @@ function priceTiles(e,tier){var m=e.meal||{},fo=!!(m.on&&m.mode!=='none'),non=ti
  if(pc||sv||sn)h+='<div class="tiles">'+(e.groups||[]).map(function(g){var en=+(non?g.non:tier==='school'&&g.school!=null?g.school:g.member)||0,r=function(ic,lab,v,reg){return '<div class="r"><span>'+ic+' '+lab+'</span><b>'+(!non&&reg>v?'<s class="muted" style="font-weight:400;font-size:12px">'+eur(reg)+'</s> ':'')+(v?eur(v):'free')+'</b></div>'};
   return '<div class="tile"><div class="a">'+esc(g.label)+'</div>'+(pc?r('🎟️','Entry',en,+g.non||0):'')+(sv?r('🥗','Veg',plate(e,g.id,'v',tier),plate(e,g.id,'v','non')):'')+(sn?r('🍗','Non-veg',plate(e,g.id,'n',tier),plate(e,g.id,'n','non')):'')+'</div>'}).join('')+'</div>';
  var sp=memberSavePct(e);if(tier==='member'&&sp)h+='<div style="background:#e9f7ef;color:#1d8a5b;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:600;margin-bottom:6px">🎉 As a member you save '+sp+' % on the regular price</div>';
- h+='<div class="muted" style="font-size:12px">'+[non?'Non-member prices.':tier==='school'?'Tamil School family prices (regular price crossed out).':'Member prices (regular price crossed out).',fo&&m.required?'Food is included for everyone.':'',!fo?'No food at this event.':''].filter(String).join(' ')+'</div>';
+ h+='<div class="muted" style="font-size:12px">'+[non?'Non-member prices.':tier==='school'?'Tamil School family prices (regular price crossed out).':'Member prices (regular price crossed out).',fo&&m.required?'Food is included for everyone.':'',!fo&&!(e.stalls||[]).length?'No food at this event.':''].filter(String).join(' ')+'</div>';
  var rs=(e.rules||[]).filter(function(r){return ruleShow(r,tier)});
  if(rs.length)h+='<div style="margin-top:8px;font-size:13px">🏷️ <b>Discounts</b><ul style="margin:4px 0 0;padding-left:20px">'+rs.map(function(r){return '<li>'+esc(ruleText(r,e))+'</li>'}).join('')+'</ul>'+(rs.length>1?'<span class="muted" style="font-size:12px">'+(e.stack?'All discounts that fit are given.':'Only the biggest fitting discount is given.')+'</span>':'')+'</div>';
  return h}
