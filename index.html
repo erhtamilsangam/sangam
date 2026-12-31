@@ -104,7 +104,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2027-01-01a';
+var APPV='2027-01-01b';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -1520,11 +1520,9 @@ Object.assign(TOURS,{
   trCleanStep()]}
 });
 
-var TR_SOON=[['findocs','Finance documents','Sponsor invoice, Quittung, donation receipt'],['contacts','Contacts','Show contact with a reason, email list, event WhatsApp list']];
 function vTraining(){$('app').innerHTML='<div class="spin">Loading…</div>';api('trainGet').then(function(done){S.trDone=done;
  var h='<div class="card" style="border-left:4px solid #6b3fa0"><h2 style="margin:0">🎓 Training</h2><p class="muted" style="margin:6px 0 0">Guided tours on the real screens. A purple bar shows you are in training; anything a tour creates is training data and is deleted at the end.</p></div>';
  h+=Object.keys(TOURS).map(function(k){var t=TOURS[k],ok=done.indexOf(k)>=0;return '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>'+(ok?'✅ ':'')+esc(t.title)+'</b> <span class="muted" style="font-size:12px">· about '+t.mins+' min</span><div class="muted" style="font-size:13px">'+esc(t.desc)+'</div></div><button class="btn'+(ok?' sec':'')+'" style="background:'+(ok?'':'#6b3fa0')+'" onclick="trStart(\''+k+'\')">'+(ok?'Again':'Start')+'</button></div></div>'}).join('');
- h+='<div class="card"><h3 style="margin:0 0 6px">Coming next</h3>'+TR_SOON.map(function(x){return '<div class="rg-row" style="opacity:.6"><span><b>'+esc(x[1])+'</b> <span class="muted" style="font-size:12px">'+esc(x[2])+'</span></span></div>'}).join('')+'</div>';
  $('app').innerHTML=h+'<div id="trleft"></div>';
  api('trainScan').then(function(x){var l=x.events.concat(x.families);if(!l.length||!$('trleft'))return;$('app').insertBefore($('trleft'),$('app').children[1]);$('trleft').innerHTML='<div class="card" style="border-left:4px solid var(--no)"><b>🧹 Training data left over</b><div class="muted" style="font-size:13px;margin:4px 0 8px">A tour was stopped before the end: '+esc(l.join(', '))+'</div><button class="btn sec sm" onclick="api(\'trainClean\').then(function(){toast(\'🗑 Training data deleted\');vTraining()},function(){})">🗑 Delete training data</button></div>'},function(){})},function(){})}
 function trStart(k){var t=TOURS[k];TR={k:k,i:0};if(t.init)t.init();TR.steps=t.steps.filter(function(s){return !s.only||s.only()});
