@@ -104,7 +104,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-31m';
+var APPV='2026-12-31n';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -1409,9 +1409,9 @@ Object.assign(TOURS,{
    wait:function(){var on=[].filter.call(document.querySelectorAll('#ebm .bfp'),function(r){return r.querySelector('.bfc').checked}).map(function(r){return r.getAttribute('data-name')});return on.length===2&&on.every(function(n){return /Anand|Priya/.test(n)})}},
   {el:function(){return $('ebcnt')&&$('ebcnt').firstElementChild},t:'A guest',x:'They bring one adult guest: click + once under “Adults”.',fill:function(){var i=$('ebcnt').querySelector('input');i.value=1;bfCalc()},wait:function(){var i=$('ebcnt')&&$('ebcnt').querySelector('input');return i&&+i.value===1}},
   {el:function(){return $('ebr')},t:'Reason',x:function(){return 'Type exactly: Booked by phone on '+trToday()},fill:function(){trVal('ebr','Booked by phone on '+trToday())},wait:function(){return (($('ebr')||{}).value||'').trim()==='Booked by phone on '+trToday()}},
-  {el:function(){return $('bfsum')},t:'Price',x:'Check the price: 2 adults × €10 + 1 guest × €10 = €30. Guests pay the member price at this event.'},
+  {el:function(){return $('bfsum')},t:'Price',x:'Check the summary: regular price €45, your member discount −€15, total €30 – 2 adults and 1 guest at €10 each (guests pay the member price at this event).'},
   {el:function(){return mBtn(/^Save$/)},t:'Save',x:'Click “Save”.',wait:function(){return !$('ebh')&&S.ea&&S.ea.bookings&&S.ea.bookings.some(function(b){return b.account===trFam().id&&b.status!=='Cancelled'})}},
-  {el:function(){return trRow('#app .rg-bk','Training Kumar')},t:'Booked',x:'The booking is saved with your reason. The family sees “Booked for you by the Sangam team”.'},
+  {el:function(){return trRow('#app tr.cl,#app .rg-bk','Training Kumar')},t:'Booked',x:'The booking is saved with your reason. The family sees “Booked for you by the Sangam team”.'},
   trCleanStep()]},
  pay:{title:'Check payments',mins:6,data:1,desc:'Two families uploaded payment screenshots: one is right, one has the wrong amount.',steps:[
   trPrep('pay','We prepare a training event and two training families who booked and uploaded payment screenshots. This takes about 20 seconds.'),
@@ -1422,12 +1422,12 @@ Object.assign(TOURS,{
   {el:function(){return trIn('#ptab tr','Training Kumar',/^OK$/)},t:'Approve',x:'Click “OK” for Training Kumar.',wait:function(){return !!$('da')}},
   {el:function(){return $('mbox')},t:'Amount received',x:'Enter what arrived on the bank statement: 25. Click “Approve”.',fill:function(){trVal('da','25')},wait:function(){return !$('da')&&$('ptab')&&!trRow('#ptab tr','Training Kumar')}},
   {el:function(){return trIn('#ptab tr','Training Lakshmi',/^Not OK$/)},t:'Wrong amount',x:'Training Lakshmi paid only €10, but the booking costs €20. Click “Not OK” and type: Wrong amount – please pay €20',wait:function(){return $('ptab')&&!trRow('#ptab tr','Training Lakshmi')}},
-  {go:function(){evOpen(TR.d.event)},el:function(){return trIn('#app .rg-bk','Training Lakshmi',/Change/)},t:'Cancel the booking',x:'Lakshmi cannot pay the rest, so the booking is cancelled. Click “✏️ Change” on the Lakshmi booking.',wait:function(){return !!mBtn(/Cancel booking/)}},
+  {go:function(){evOpen(TR.d.event)},el:function(){return trIn('#app tr.cl,#app .rg-bk','Training Lakshmi',/Change|^✏️$/)},t:'Cancel the booking',x:'Lakshmi cannot pay the rest, so the booking is cancelled. Click ✏️ on the Lakshmi booking.',wait:function(){return !!mBtn(/Cancel booking/)}},
   {el:function(){return mBtn(/Cancel booking/)},t:'Cancel booking',x:'Click “Cancel booking” and type the reason: Wrong payment – booking cancelled',wait:function(){return S.ea&&S.ea.bookings&&S.ea.bookings.some(function(b){return b.account===trFam(1).id&&b.status==='Cancelled'})}},
   trCleanStep()]},
  cancel:{title:'Cancellations and refunds',mins:5,data:1,desc:'A family paid €25 but cannot come: you cancel the booking and the Finance admin sends the money back.',steps:[
   trPrep('cancel','We prepare a training event and the training family “Training Kumar”, who booked and paid €25. This takes about 20 seconds.'),
-  {go:function(){evOpen(TR.d.event)},el:function(){return trIn('#app .rg-bk','Training Kumar',/Change/)},t:'The family cancels',x:'Training Kumar paid €25 but cannot come. Click “✏️ Change” on their booking.',wait:function(){return !!mBtn(/Cancel booking/)}},
+  {go:function(){evOpen(TR.d.event)},el:function(){return trIn('#app tr.cl,#app .rg-bk','Training Kumar',/Change|^✏️$/)},t:'The family cancels',x:'Training Kumar paid €25 but cannot come. Click ✏️ on their booking.',wait:function(){return !!mBtn(/Cancel booking/)}},
   {el:function(){return mBtn(/Cancel booking/)},t:'Cancel booking',x:'Click “Cancel booking” and type the reason: Family cannot come – cancelled by phone',wait:function(){return S.ea&&S.ea.bookings&&S.ea.bookings.some(function(b){return b.account===trFam().id&&b.status==='Cancelled'})}},
   {go:function(){S.finTab='open';go('finance')},el:function(){var h=[].filter.call(document.querySelectorAll('#fin h3'),function(x){return /Refunds to members/.test(x.textContent)})[0];return h?h.closest('.card'):null},t:'Refund request',x:'The €25 already paid is now a refund request for the Finance admin.'},
   {el:function(){return trIn('#fin .card','Refunds to members',/^Approve$/)},t:'Approve',x:'Click “Approve”.',wait:function(){return !!trIn('#fin .card','Refunds to members',/Money sent back/)}},
@@ -1455,9 +1455,9 @@ function trStart(k){var t=TOURS[k];TR={k:k,i:0};if(t.init)t.init();TR.steps=t.st
 function trShow(){var s=TR.steps[TR.i],t=TOURS[TR.k];$('trbar').innerHTML='🎓 TRAINING · '+esc(t.title)+' · Step '+(TR.i+1)+' of '+TR.steps.length+' <button onclick="trStop()">End</button>';
  if(s.go)s.go();TR.el=null;TR.tries=0;TR.pre=false;if(s.wait&&!s.go){try{TR.pre=!!s.wait()}catch(e){}}clearInterval(TR_T);TR_T=setInterval(trTick,300);trBubble()}
 function trBubble(){var s=TR.steps[TR.i],last=TR.i===TR.steps.length-1;
- $('trbb').innerHTML='<div class="trt">'+esc(s.t)+'</div><div class="trx">'+esc(typeof s.x==='function'?s.x():s.x)+'</div><div id="trw" class="trw">'+(TR.pre?'✓ Already set as asked – click Next.':s.wait?'👉 Do exactly this – the tour then moves on. Other parts of the screen are locked.':'Other parts of the screen are locked during the tour.')+'</div><div class="row" style="gap:6px;justify-content:flex-end;margin-top:8px">'+(s.btn?'<button class="btn sm red" onclick="TR.steps[TR.i].btn.fn()">'+esc(s.btn.label)+'</button>':'')+(s.fill&&!TR.pre?'<button class="btn sec sm" onclick="TR.steps[TR.i].fill()">Fill in for me</button>':'')+(TR.i?'<button class="btn sec sm" onclick="trGo(-1)">Back</button>':'')+(s.wait&&!TR.pre?'':'<button class="btn sm" style="background:#6b3fa0" onclick="trGo(1)">'+(last?'Finish':'Next')+'</button>')+'</div>'}
+ $('trbb').innerHTML='<div class="trt">'+esc(s.t)+'</div><div class="trx">'+esc(typeof s.x==='function'?s.x():s.x)+'</div><div id="trw" class="trw">'+(s.go&&s.wait&&!s.el&&!s.btn?'⏳ Please wait – the tour moves on by itself.':TR.pre?'✓ Already set as asked – click Next.':s.wait?'👉 Do exactly this – the tour then moves on. Other parts of the screen are locked.':'Other parts of the screen are locked during the tour.')+'</div><div class="row" style="gap:6px;justify-content:flex-end;margin-top:8px">'+(s.btn?'<button class="btn sm red" onclick="TR.steps[TR.i].btn.fn()">'+esc(s.btn.label)+'</button>':'')+(s.fill&&!TR.pre?'<button class="btn sec sm" onclick="TR.steps[TR.i].fill()">Fill in for me</button>':'')+(TR.i?'<button class="btn sec sm" onclick="trGo(-1)">Back</button>':'')+(s.wait&&!TR.pre?'':'<button class="btn sm" style="background:#6b3fa0" onclick="trGo(1)">'+(last?'Finish':'Next')+'</button>')+'</div>'}
 function trTick(){if(!TR)return;var s=TR.steps[TR.i];if(s.wait&&!TR.pre&&s.wait()){clearInterval(TR_T);if($('trw'))$('trw').textContent='✓ Done';setTimeout(function(){trGo(1)},700);return}var el=s.el?s.el():null,sp=$('trsp'),bb=$('trbb');
- if(s.el&&!el){TR.tries++;sp.style.display='none';if(TR.tries===4)$('trw').textContent='⏳ Waiting for the screen…';place(bb,null);return}
+ if(s.el&&!el){TR.tries++;sp.style.display='none';if(TR.tries===4)$('trw').textContent='⏳ Waiting for the screen…';place(bb,null);return}if(TR.tries>=4){TR.tries=0;trBubble()}
  var ek=el&&(el.key||el);if(el&&ek!==TR.ek){TR.ek=ek;var tall=el.getBoundingClientRect().height>window.innerHeight*0.35;try{el.scrollIntoView({block:tall?'start':'center',behavior:'smooth'})}catch(e){}}TR.el=el;
  if(el){var r=el.getBoundingClientRect();sp.style.display='block';sp.style.left=(r.left-6)+'px';sp.style.top=(r.top-6)+'px';sp.style.width=(r.width+12)+'px';sp.style.height=(r.height+12)+'px';place(bb,r)}else{sp.style.display='none';place(bb,null)}
 }
