@@ -104,7 +104,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-31s';
+var APPV='2026-12-31t';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -1424,9 +1424,9 @@ Object.assign(TOURS,{
   {el:function(){return trM()},t:'Check it',x:'The screenshot shows €25 to ERH Tamil Sangam e.V. with the booking reference – it matches the booking (2 adults, 1 child = €25). Click “Close”.',wait:function(){return $('modal').style.display!=='flex'}},
   {el:function(){return trIn('#ptab tr','Training Kumar',/^OK$/)},t:'Approve',x:'Click “OK” for Training Kumar.',wait:function(){return !!$('da')}},
   {el:function(){return trM()||trIn('#ptab tr','Training Kumar',/^OK$/)},t:'Amount received',x:'Enter what arrived on the bank statement: 25. Click “Approve”.',fill:function(){trVal('da','25')},wait:function(){return !$('da')&&$('ptab')&&!trRow('#ptab tr','Training Kumar')}},
-  {el:function(){return trM()||trIn('#ptab tr','Training Lakshmi',/View$/)},t:'Next screenshot',x:'Now Training Lakshmi. Click “📄 View” to open their screenshot (if the reason box comes up again: “Payment check” → “Open”). It takes a few seconds to load.',wait:function(){return !!document.querySelector('#mbox iframe,#mbox img.shot')}},
-  {el:function(){return trM()},t:'Check it',x:'The screenshot shows only €10, but the booking costs €20 (2 adults × €10). The amount is wrong. Click “Close”.',wait:function(){return $('modal').style.display!=='flex'}},
-  {el:function(){return trIn('#ptab tr','Training Lakshmi',/^Not OK$/)},t:'Wrong amount',x:'Training Lakshmi paid only €10, but the booking costs €20. Click “Not OK”.',wait:function(){return !!$('askin')}},
+  {el:function(){return trM()||trIn('#ptab tr','Training Lakshmi',/View$/)},t:'Next screenshot',x:'Now Training Lakshmi: they say they paid €20 (the booking costs 2 adults × €10). Click “📄 View” to open their screenshot (if the reason box comes up again: “Payment check” → “Open”). It takes a few seconds to load.',wait:function(){return !!document.querySelector('#mbox iframe,#mbox img.shot')}},
+  {el:function(){return trM()},t:'Check it',x:'The screenshot shows only €10 – not the €20 they entered. The amount is wrong. Click “Close”.',wait:function(){return $('modal').style.display!=='flex'}},
+  {el:function(){return trIn('#ptab tr','Training Lakshmi',/^Not OK$/)},t:'Wrong amount',x:'Only €10 arrived, not €20. Don’t approve – click “Not OK”.',wait:function(){return !!$('askin')}},
  {el:function(){return $('askbox')||trIn('#ptab tr','Training Lakshmi',/^Not OK$/)},t:'Tell them why',x:'Type: Wrong amount, please pay 20 euros – then click “Send”. The family sees this text.',fill:function(){trVal('askin','Wrong amount, please pay 20 euros');$('askgo').click()},wait:function(){return !$('askin')&&$('ptab')&&!trRow('#ptab tr','Training Lakshmi')}},
   {go:function(){evOpen(TR.d.event)},el:function(){return trIn('#app tr.cl,#app .rg-bk','Training Lakshmi',/Change|^✏️$/)},t:'Cancel the booking',x:'Lakshmi cannot pay the rest, so the booking is cancelled. Click ✏️ on the Lakshmi booking.',wait:function(){return !!mBtn(/Cancel booking/)}},
   {el:function(){return mBtn(/Cancel booking/)},t:'Cancel booking',x:'Click “Cancel booking”.',wait:function(){return !!$('askin')}},
