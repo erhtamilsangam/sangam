@@ -39,7 +39,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .mono{font-family:Consolas,monospace;letter-spacing:.3px}
 .tw{overflow-x:auto}
 .login{max-width:420px;margin:40px auto;text-align:center}.login img{width:96px;height:96px;border-radius:50%}
-#trbar{position:fixed;top:0;left:0;right:0;z-index:10001;background:#6b3fa0;color:#fff;font-size:13px;font-weight:600;padding:7px 12px;display:flex;gap:10px;align-items:center;justify-content:center}#trbar button{background:#fff;color:#6b3fa0;border:0;border-radius:6px;padding:2px 10px;font-weight:700;cursor:pointer}body.training{padding-top:34px}#trsp{position:fixed;z-index:9998;border-radius:10px;box-shadow:0 0 0 9999px rgba(30,10,60,.45);border:2px solid #c9a6f0;pointer-events:none;display:none;transition:all .15s}#trbb{position:fixed;z-index:10000;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.3);border-top:4px solid #6b3fa0}#trbb .trt{font-weight:700;color:#6b3fa0;margin-bottom:4px}#trbb .trx{font-size:14px;line-height:1.4}#trbb .trw{font-size:12px;color:#6b3fa0;margin-top:6px}
+#trbar{position:fixed;top:0;left:0;right:0;z-index:10001;background:#6b3fa0;color:#fff;font-size:13px;font-weight:600;padding:7px 12px;display:flex;gap:10px;align-items:center;justify-content:center}#trbar button{background:#fff;color:#6b3fa0;border:0;border-radius:6px;padding:2px 10px;font-weight:700;cursor:pointer}body.training{padding-top:34px}#trsp{position:fixed;z-index:9998;border-radius:10px;box-shadow:0 0 0 9999px rgba(30,10,60,.45);border:2px solid #c9a6f0;pointer-events:none;display:none;transition:all .15s}#trbb{position:fixed;z-index:10000;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.3);border-top:4px solid #6b3fa0}#trbb .trt{font-weight:700;color:#6b3fa0;margin-bottom:4px}#trbb .trx{font-size:14px;line-height:1.4}#trbb .trw{font-size:12px;color:#6b3fa0;margin-top:6px}#trbb.trsh{animation:trsh .35s}@keyframes trsh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #modal{display:none;position:fixed;inset:0;background:rgba(20,25,60,.45);z-index:30;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
 #modal .box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px}
 #modal img.shot{max-width:100%;border-radius:8px;border:1px solid var(--ln)}
@@ -104,7 +104,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-31k';
+var APPV='2026-12-31l';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -1348,7 +1348,10 @@ var TR=null,TR_T=null;
 function navBtn(v){return [].filter.call(document.querySelectorAll('#nav button'),function(b){return b.getAttribute('onclick')==="go('"+v+"')"})[0]||null}
 function mBtn(re){return [].filter.call(document.querySelectorAll('#mbox button'),function(b){return re.test(b.textContent.trim())})[0]||null}
 function aBtn(re){return [].filter.call(document.querySelectorAll('#app button'),function(b){return re.test(b.textContent.trim())&&b.offsetParent})[0]||null}
-function radBox(n){var r=document.querySelector('input[name='+n+']');return r?r.closest('label').parentNode.querySelector('label'):null}
+function radBox(n){var L=[].slice.call(document.querySelectorAll('input[name='+n+']')).map(function(i){return i.closest('label')}).filter(Boolean);if(!L.length)return null;return {key:L[0],getBoundingClientRect:function(){var r=L.map(function(l){return l.getBoundingClientRect()}),a={left:Math.min.apply(null,r.map(function(x){return x.left})),top:Math.min.apply(null,r.map(function(x){return x.top})),right:Math.max.apply(null,r.map(function(x){return x.right})),bottom:Math.max.apply(null,r.map(function(x){return x.bottom}))};a.width=a.right-a.left;a.height=a.bottom-a.top;return a},scrollIntoView:function(o){L[0].scrollIntoView(o)},contains:function(t){return L.some(function(l){return l.contains(t)})}}}
+function trVal(id,v){var e=$(id);if(!e)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}
+function trRad(n,v){var r=document.querySelector('input[name='+n+'][value='+v+']');if(r&&!r.checked)r.click()}
+function trDt(d){return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}
 var TOURS={
  walk:{title:'App walk-through',mins:4,desc:'What each menu is for. Look only – nothing is created.',steps:[
   {el:function(){return $('hdr')},t:'Welcome to the training',x:'This is the app of ERH Tamil Sangam e.V. Top right you see who is logged in; the badge shows your own membership.'},
@@ -1364,24 +1367,25 @@ var TOURS={
   {el:function(){return navBtn('security')},only:function(){return S.data.user.datasec},t:'Roles & log',x:'Data security admins only: who has which role, and the access log – it is never deleted.'},
   {el:function(){return navBtn('testing')},only:function(){return S.data.user.canTest},t:'🧪 Testing',x:'Try anything with test families and test events, without touching real members.'},
   {el:function(){return navBtn('training')},t:'🎓 Training',x:'These guided tours. Next, try “Create a simple event”.'}]},
- evSimple:{title:'Create a simple event',mins:6,desc:'A training event without food, e.g. a badminton afternoon: details, who can book, booking dates, prices, publish – then it is deleted again.',
-  init:function(){var d=new Date(Date.now()+21*864e5);TR.title='Training – '+(S.data.user.name||'Admin').split(' ')[0]+' – '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'});TR.date=d.toISOString().slice(0,10)},
+ evSimple:{title:'Create a simple event',mins:6,desc:'A training badminton afternoon without food: you enter exactly the values the tour gives, save, publish – then it is deleted again.',
+  init:function(){var d=new Date(Date.now()+21*864e5),t=new Date();TR.title='Training – '+(S.data.user.name||'Admin').split(' ')[0]+' – Badminton';TR.date=d.toISOString().slice(0,10);TR.today=t.toISOString().slice(0,10);TR.place='Turnhalle Büchenbach, Erlangen'},
   steps:[
-  {t:'Create a simple event',x:'We create a training event, e.g. a badminton afternoon without food. Only test families can see it, it never counts in Finance, and we delete it at the end.'},
-  {go:function(){S.evTest=true;evForm('');setTimeout(function(){if($('eft'))$('eft').value=TR.title},50)},el:function(){return $('eft')},t:'1 · Name',x:'The name families see. We filled in a training name – you can change it.'},
-  {el:function(){return $('efp')},t:'Place',x:'Type the place, e.g. “Turnhalle Büchenbach, Erlangen”. A map appears below to check it.',wait:function(){return ($('efp')||{}).value&&$('efp').value.trim().length>3}},
-  {el:function(){return $('efd')},t:'Date',x:'Choose the date of the event (any date in the next weeks).',wait:function(){return ($('efd')||{}).value}},
-  {el:function(){return $('efs')},t:'Start time',x:'Optional: when it starts.'},
-  {el:function(){return radBox('efw')},t:'2 · Who can book?',x:'Sangam, Tamil School families, or both. Non-members pay the % more that you set here.'},
-  {el:function(){return $('efo')&&$('efo').closest('.grid2')},t:'Booking dates',x:'When booking opens and closes. Please fill in both.',wait:function(){return ($('efo')||{}).value&&($('efc')||{}).value}},
-  {el:function(){return radBox('efe')},t:'3 · Entry',x:'Per person (price by age), one price per family, or free.'},
-  {el:function(){return radBox('eff')},t:'4 · Food',x:'A simple event has no food: choose “No food”.',wait:function(){return rv('eff')==='off'}},
-  {el:function(){return $('efgbox')},t:'5 · Prices by age',x:'Age groups and the member price per person. Add or change groups as you need.'},
-  {el:function(){return $('efqr')&&$('efqr').closest('label')},t:'11 · Entry check',x:'With QR codes, every booking gets a ticket that is scanned at the door.'},
-  {el:function(){return $('efex')},t:'What people pay',x:'Example prices for members and non-members – check them before saving.'},
+  {t:'Create a simple event',x:'We create a training badminton afternoon without food. Enter exactly the values the tour gives you. Only test families can see the event, it never counts in Finance, and we delete it at the end.'},
+  {go:function(){S.evTest=true;evForm('');setTimeout(function(){trVal('eft',TR.title)},50)},el:function(){return $('eft')},t:'1 · Name',x:function(){return 'The name families see. We filled in “'+TR.title+'” – leave it as it is.'}},
+  {el:function(){return $('efp')},t:'Place',x:function(){return 'Type exactly: '+TR.place+'. The map below shows the pin to check.'},fill:function(){trVal('efp',TR.place);efMap()},wait:function(){return (($('efp')||{}).value||'').trim().toLowerCase()===TR.place.toLowerCase()}},
+  {el:function(){return $('efd')},t:'Date',x:function(){return 'Choose '+trDt(TR.date)+'.'},fill:function(){trVal('efd',TR.date)},wait:function(){return ($('efd')||{}).value===TR.date}},
+  {el:function(){return $('efs')},t:'Start time',x:'Enter 15:00.',fill:function(){trVal('efs','15:00')},wait:function(){return ($('efs')||{}).value==='15:00'}},
+  {el:function(){return radBox('efw')},t:'2 · Who can book?',x:'Choose “Sangam” (members and non-members, no Tamil School price).',fill:function(){trRad('efw','sangam')},wait:function(){return rv('efw')==='sangam'}},
+  {el:function(){return $('efo')&&$('efo').closest('.grid2')},t:'Booking dates',x:function(){return 'Booking opens: '+trDt(TR.today)+', 10:00. Booking closes: '+trDt(TR.date)+', 12:00.'},fill:function(){trVal('efo',TR.today+'T10:00');trVal('efc',TR.date+'T12:00')},wait:function(){return ($('efo')||{}).value===TR.today+'T10:00'&&($('efc')||{}).value===TR.date+'T12:00'}},
+  {el:function(){return radBox('efe')},t:'3 · Entry',x:'Choose “Per person” – the price depends on the age.',fill:function(){trRad('efe','person')},wait:function(){return rv('efe')==='person'}},
+  {el:function(){return radBox('eff')},t:'4 · Food',x:'A badminton afternoon has no food: choose “No food”.',fill:function(){trRad('eff','off')},wait:function(){return rv('eff')==='off'}},
+  {el:function(){return $('efgbox')},t:'5 · Prices by age',x:'Leave the three age groups as they are: 0–5 years free, 6–17 years €5, 18+ €10 for members.'},
+  {el:function(){return $('efqr')&&$('efqr').closest('label')},t:'11 · Entry check',x:'Leave it ticked: every booking gets a QR ticket that is scanned at the door.'},
+  {el:function(){return $('efex')},t:'What people pay',x:'Example prices for members and non-members. Check them – nothing to change.'},
   {el:function(){return mBtn(/^Save/)},t:'Save',x:'Click “Save as draft”. Nobody sees a draft yet.',wait:function(){return !$('eft')&&S.ea&&S.ea.event&&/^Training/.test(S.ea.event.title)}},
-  {el:function(){return aBtn(/^Publish$/)},t:'Publish',x:'Click “Publish”. The app may warn that the planning is not agreed yet – for training, click OK. A real event would now show up for families; this training event is only visible to test families.',wait:function(){return S.ea&&S.ea.event&&S.ea.event.published}},
-  {el:function(){return aBtn(/Delete test event/)},t:'Clean up',x:'Training done! Click “Delete test event” and confirm – the app lists what will be deleted.',wait:function(){return !S.ea||!S.ea.event||!/^Training/.test(S.ea.event.title)},after:function(){go('training')}}]}
+  {el:function(){return aBtn(/^Publish$/)},t:'Publish',x:'Click “Publish”. The app may warn that the planning is not agreed yet – for training, click OK. This training event is only visible to test families.',wait:function(){return S.ea&&S.ea.event&&S.ea.event.published}},
+  {el:function(){return aBtn(/Delete test event/)},t:'Clean up',x:'Training done! Click “Delete test event”.',wait:function(){return !!mBtn(/^Delete$/)}},
+  {el:function(){return mBtn(/^Delete$/)},t:'Confirm',x:'The app lists what will be deleted. Click “Delete”.',wait:function(){return !S.ea||!S.ea.event||!/^Training/.test(S.ea.event.title)},after:function(){go('training')}}]}
 };
 var TR_SOON=[['member','New member','Invite → application form → signed form → approve'],['evflav','Event flavours','Sangam food · food stalls · sports · multi-day with questions · refreshments and guest %'],['bookfor','Book for a member','Members by name, a guest, the reason'],['pay','Check payments','Approve one; reject a wrong screenshot and cancel the booking'],['cancel','Cancellations and refunds','Family cancels, admin reduces, event cancelled'],['entry','Entry check at the door','Scan or search, mark arrived'],['findocs','Finance documents','Sponsor invoice, Quittung, donation receipt'],['contacts','Contacts','Show contact with a reason, email list, event WhatsApp list']];
 function vTraining(){$('app').innerHTML='<div class="spin">Loading…</div>';api('trainGet').then(function(done){S.trDone=done;
@@ -1395,10 +1399,10 @@ function trStart(k){var t=TOURS[k];TR={k:k,i:0};if(t.init)t.init();TR.steps=t.st
 function trShow(){var s=TR.steps[TR.i],t=TOURS[TR.k];$('trbar').innerHTML='🎓 TRAINING · '+esc(t.title)+' · Step '+(TR.i+1)+' of '+TR.steps.length+' <button onclick="trEnd()">End</button>';
  if(s.go)s.go();TR.el=null;TR.tries=0;clearInterval(TR_T);TR_T=setInterval(trTick,300);trBubble()}
 function trBubble(){var s=TR.steps[TR.i],last=TR.i===TR.steps.length-1;
- $('trbb').innerHTML='<div class="trt">'+esc(s.t)+'</div><div class="trx">'+esc(s.x)+'</div><div id="trw" class="trw">'+(s.wait?'👉 Do this step – the tour then moves on.':'')+'</div><div class="row" style="gap:6px;justify-content:flex-end;margin-top:8px">'+(TR.i?'<button class="btn sec sm" onclick="trGo(-1)">Back</button>':'')+(s.wait?'':'<button class="btn sm" style="background:#6b3fa0" onclick="trGo(1)">'+(last?'Finish':'Next')+'</button>')+'</div>'}
+ $('trbb').innerHTML='<div class="trt">'+esc(s.t)+'</div><div class="trx">'+esc(typeof s.x==='function'?s.x():s.x)+'</div><div id="trw" class="trw">'+(s.wait?'👉 Do exactly this – the tour then moves on. Other parts of the screen are locked.':'Other parts of the screen are locked during the tour.')+'</div><div class="row" style="gap:6px;justify-content:flex-end;margin-top:8px">'+(s.fill?'<button class="btn sec sm" onclick="TR.steps[TR.i].fill()">Fill in for me</button>':'')+(TR.i?'<button class="btn sec sm" onclick="trGo(-1)">Back</button>':'')+(s.wait?'':'<button class="btn sm" style="background:#6b3fa0" onclick="trGo(1)">'+(last?'Finish':'Next')+'</button>')+'</div>'}
 function trTick(){if(!TR)return;var s=TR.steps[TR.i];if(s.wait&&s.wait()){clearInterval(TR_T);if($('trw'))$('trw').textContent='✓ Done';setTimeout(function(){trGo(1)},700);return}var el=s.el?s.el():null,sp=$('trsp'),bb=$('trbb');
  if(s.el&&!el){TR.tries++;sp.style.display='none';if(TR.tries===4)$('trw').textContent='⏳ Waiting for the screen…';place(bb,null);return}
- if(el&&el!==TR.el){TR.el=el;try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+ var ek=el&&(el.key||el);if(el&&ek!==TR.ek){TR.ek=ek;try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}TR.el=el;
  if(el){var r=el.getBoundingClientRect();sp.style.display='block';sp.style.left=(r.left-6)+'px';sp.style.top=(r.top-6)+'px';sp.style.width=(r.width+12)+'px';sp.style.height=(r.height+12)+'px';place(bb,r)}else{sp.style.display='none';place(bb,null)}
 }
 function place(bb,r){var w=Math.min(340,window.innerWidth-20),h=bb.offsetHeight||150,x,y;bb.style.width=w+'px';
@@ -1406,6 +1410,8 @@ function place(bb,r){var w=Math.min(340,window.innerWidth-20),h=bb.offsetHeight|
  bb.style.left=x+'px';bb.style.top=Math.max(56,y)+'px'}
 function trGo(d){var n=TR.i+d;if(n>=TR.steps.length)return trFinish();if(n<0)return;TR.i=n;trShow()}
 function trFinish(){var k=TR.k,s=TR.steps[TR.steps.length-1];api('trainMark',k).then(function(){},function(){});trEnd();toast('🎓 Tour finished – well done!');if(s.after)s.after();else if(S.view==='training')vTraining()}
+function trGuard(e){if(!TR)return;var t=e.target;if(t.closest&&t.closest('#trbb,#trbar'))return;var s=TR.steps[TR.i];if(s.wait&&TR.el&&TR.el.contains&&TR.el.contains(t))return;e.preventDefault();e.stopPropagation();var b=$('trbb');if(b&&e.type==='click'){b.classList.remove('trsh');void b.offsetWidth;b.classList.add('trsh')}}
+['pointerdown','mousedown','click'].forEach(function(ev){document.addEventListener(ev,trGuard,true)});
 function trEnd(){clearInterval(TR_T);TR=null;['trbar','trsp','trbb'].forEach(function(i){var e=$(i);if(e)e.remove()});document.body.classList.remove('training')}
 
 /* ---- v59: hidden contacts, email list, event contacts ---- */
