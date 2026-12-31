@@ -102,7 +102,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-31a';
+var APPV='2026-12-31b';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -771,7 +771,7 @@ function ruleText(r, cfg) {
   return who + age + ': ' + what + ' on ' + on;
 }
 function evPrice(cfg,lines,tier,mt,r,ne,gs){return evPriceCore(cfg,lines,tier,mt||'',r!==undefined?r:((S.bf&&S.bf.admin)?[]:((S.ev&&S.ev.roles)||[])),ne,gs)}
-function gsOf(lines,who){var g={},have={};(who||[]).forEach(function(w){if(w.x)return;var k=w.g+'|'+(w.m||'x');have[k]=(have[k]||0)+1});Object.keys(lines||{}).forEach(function(gid){['v','n','x'].forEach(function(k){var n=Math.max(0,(+lines[gid][k]||0)-(have[gid+'|'+k]||0));if(n){g[gid]=g[gid]||{v:0,n:0,x:0};g[gid][k]=n}})});return g}
+function gsOf(lines,who){var g={},have={};(who||[]).forEach(function(w){if(w.x)return;have[w.g]=have[w.g]||{v:0,n:0,x:0};have[w.g][['v','n','x'].indexOf(w.m)>=0?w.m:'x']++});Object.keys(lines||{}).forEach(function(gid){var rem={v:+lines[gid].v||0,n:+lines[gid].n||0,x:+lines[gid].x||0},h=have[gid]||{v:0,n:0,x:0},over=0;['v','n','x'].forEach(function(k){var t=Math.min(rem[k],h[k]);rem[k]-=t;over+=h[k]-t});['x','n','v'].forEach(function(k){var t=Math.min(rem[k],over);rem[k]-=t;over-=t});if(rem.v+rem.n+rem.x)g[gid]=rem});return g}
 function refrNeedsBy(e,pg){var r=e.refr;if(!r||!r.groups)return false;var p=(e.groups||[]).filter(function(g){return g.id===pg})[0];if(!p)return false;return r.groups.filter(function(x){return +x.min<=+p.max&&+x.max>=+p.min}).length>1}
 function bfyVis(r){var e=S.bf.e,w=r.querySelector('.bfyw');if(!w||e.part)return;w.style.display=refrNeedsBy(e,r.querySelector('.bfg').value)?'':'none'}
 function daysTxt(e){var D=e.days||[e.date];if(D.length<2)return '';var f=function(x){var d=new Date(x+'T12:00:00');return d.getDate()+' '+MON[d.getMonth()]};var cont=D.every(function(x,i){if(!i)return true;return (new Date(x+'T12:00:00')-new Date(D[i-1]+'T12:00:00'))/864e5===1});return cont?f(D[0])+' – '+f(D[D.length-1]):D.map(f).join(' · ')}
