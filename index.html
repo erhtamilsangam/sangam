@@ -104,7 +104,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-31j';
+var APPV='2026-12-31k';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -961,7 +961,7 @@ function evHist(acct,name){api('evHistory',S.ea.event.id,acct).then(function(L){
 function evDel(){var id=S.ea.event.id;api('evDeleteInfo',id).then(function(x){if(!x.ok){openM('<h2>Cannot delete</h2><p>'+esc(x.why)+'</p><div class="row"><button class="btn sec" onclick="closeM()">OK</button></div>');return}
  var c=x.counts,L=[];if(x.test){L.push('the test event “'+esc(x.title)+'”');if(c.bookings)L.push(c.bookings+' booking'+(c.bookings>1?'s':''));if(c.payments)L.push(c.payments+' payment'+(c.payments>1?'s':''));if(c.refunds)L.push(c.refunds+' refund'+(c.refunds>1?'s':''));if(c.food)L.push(c.food+' food order'+(c.food>1?'s':''));if(c.entries)L.push(c.entries+' finance entr'+(c.entries>1?'ies':'y'));if(c.plan)L.push(c.plan+' planner entr'+(c.plan>1?'ies':'y'));if(c.guests)L.push(c.guests+' guest profile'+(c.guests>1?'s':'')+' only used for it');if(c.files)L.push(c.files+' screenshot'+(c.files>1?'s':'')+' (to the Drive trash)')}else{L.push('the draft “'+esc(x.title)+'”');if(c.plan)L.push(c.plan+' planner entr'+(c.plan>1?'ies':'y'))}
  openM('<h2>🗑️ Delete '+(x.test?'test event':'draft')+'?</h2><p>This permanently deletes:</p><ul>'+L.map(function(s){return '<li>'+s+'</li>'}).join('')+'</ul><p class="muted" style="font-size:13px">It cannot be undone. The audit log keeps a note of it.</p><div class="row"><button class="btn sec" onclick="closeM()">Keep it</button><button class="btn" style="background:var(--no);border-color:var(--no);color:#fff" onclick="evDelGo(this)">Delete</button></div>')},function(){})}
-function evDelGo(b){b.disabled=true;b.textContent='⏳ Deleting…';var wasT=!!S.ea.event.test;api('evDelete',S.ea.event.id).then(function(){closeM();toast('Deleted');S.ea=null;if(wasT)vTest();else vEvAdmin(true)},function(){b.disabled=false;b.textContent='Delete'})}
+function evDelGo(b){b.disabled=true;b.textContent='⏳ Deleting…';var wasT=!!S.ea.event.test;api('evDelete',S.ea.event.id).then(function(){closeM();toast('Deleted');S.ea=null;if(wasT){if(TR)go('training');else vTest()}else vEvAdmin(true)},function(){b.disabled=false;b.textContent='Delete'})}
 function evCancelEv(){var r=prompt('Cancel the whole event? All bookings are cancelled; money already paid goes to the Finance admin as refund requests. Reason:');if(!r)return;api('evCancelEvent',S.ea.event.id,r).then(function(x){S.ea=x;drawEvAdmin();toast('Event cancelled')},function(){})}
 function evPayAdmin(bid,open){api('evAdminPayList',bid).then(function(L){var b=S.ea.bookings.filter(function(x){return x.id===bid})[0]||{},x=b.pay||{};S.epl={bid:bid,L:L};
  var ps=L.payments.map(function(p){var a='';if(p.status==='Uploaded')a='<button class="btn sm ok" onclick="epDo(\''+p.id+'\',\'approve\')">Approve</button><button class="btn sm red" onclick="epDo(\''+p.id+'\',\'reject\')">Not OK</button>';if(p.status==='Paid')a='<button class="btn sec sm" onclick="epEdit(\''+p.id+'\')">✏️ Correct</button><button class="btn sec sm" onclick="epDo(\''+p.id+'\',\'void\')">Void</button>';if(p.screenshot)a='<button class="btn sec sm" onclick="shot(\''+p.id+'\')">🖼 Screenshot</button>'+a;
@@ -1380,7 +1380,7 @@ var TOURS={
   {el:function(){return $('efqr')&&$('efqr').closest('label')},t:'11 · Entry check',x:'With QR codes, every booking gets a ticket that is scanned at the door.'},
   {el:function(){return $('efex')},t:'What people pay',x:'Example prices for members and non-members – check them before saving.'},
   {el:function(){return mBtn(/^Save/)},t:'Save',x:'Click “Save as draft”. Nobody sees a draft yet.',wait:function(){return !$('eft')&&S.ea&&S.ea.event&&/^Training/.test(S.ea.event.title)}},
-  {el:function(){return aBtn(/^Publish$/)},t:'Publish',x:'Click “Publish”. A real event would now show up for families. This training event is only visible to test families.',wait:function(){return S.ea&&S.ea.event&&S.ea.event.published}},
+  {el:function(){return aBtn(/^Publish$/)},t:'Publish',x:'Click “Publish”. The app may warn that the planning is not agreed yet – for training, click OK. A real event would now show up for families; this training event is only visible to test families.',wait:function(){return S.ea&&S.ea.event&&S.ea.event.published}},
   {el:function(){return aBtn(/Delete test event/)},t:'Clean up',x:'Training done! Click “Delete test event” and confirm – the app lists what will be deleted.',wait:function(){return !S.ea||!S.ea.event||!/^Training/.test(S.ea.event.title)},after:function(){go('training')}}]}
 };
 var TR_SOON=[['member','New member','Invite → application form → signed form → approve'],['evflav','Event flavours','Sangam food · food stalls · sports · multi-day with questions · refreshments and guest %'],['bookfor','Book for a member','Members by name, a guest, the reason'],['pay','Check payments','Approve one; reject a wrong screenshot and cancel the booking'],['cancel','Cancellations and refunds','Family cancels, admin reduces, event cancelled'],['entry','Entry check at the door','Scan or search, mark arrived'],['findocs','Finance documents','Sponsor invoice, Quittung, donation receipt'],['contacts','Contacts','Show contact with a reason, email list, event WhatsApp list']];
@@ -1396,11 +1396,11 @@ function trShow(){var s=TR.steps[TR.i],t=TOURS[TR.k];$('trbar').innerHTML='🎓 
  if(s.go)s.go();TR.el=null;TR.tries=0;clearInterval(TR_T);TR_T=setInterval(trTick,300);trBubble()}
 function trBubble(){var s=TR.steps[TR.i],last=TR.i===TR.steps.length-1;
  $('trbb').innerHTML='<div class="trt">'+esc(s.t)+'</div><div class="trx">'+esc(s.x)+'</div><div id="trw" class="trw">'+(s.wait?'👉 Do this step – the tour then moves on.':'')+'</div><div class="row" style="gap:6px;justify-content:flex-end;margin-top:8px">'+(TR.i?'<button class="btn sec sm" onclick="trGo(-1)">Back</button>':'')+(s.wait?'':'<button class="btn sm" style="background:#6b3fa0" onclick="trGo(1)">'+(last?'Finish':'Next')+'</button>')+'</div>'}
-function trTick(){if(!TR)return;var s=TR.steps[TR.i],el=s.el?s.el():null,sp=$('trsp'),bb=$('trbb');
+function trTick(){if(!TR)return;var s=TR.steps[TR.i];if(s.wait&&s.wait()){clearInterval(TR_T);if($('trw'))$('trw').textContent='✓ Done';setTimeout(function(){trGo(1)},700);return}var el=s.el?s.el():null,sp=$('trsp'),bb=$('trbb');
  if(s.el&&!el){TR.tries++;sp.style.display='none';if(TR.tries===4)$('trw').textContent='⏳ Waiting for the screen…';place(bb,null);return}
  if(el&&el!==TR.el){TR.el=el;try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
  if(el){var r=el.getBoundingClientRect();sp.style.display='block';sp.style.left=(r.left-6)+'px';sp.style.top=(r.top-6)+'px';sp.style.width=(r.width+12)+'px';sp.style.height=(r.height+12)+'px';place(bb,r)}else{sp.style.display='none';place(bb,null)}
- if(s.wait&&s.wait()){clearInterval(TR_T);$('trw').textContent='✓ Done';setTimeout(function(){trGo(1)},700)}}
+}
 function place(bb,r){var w=Math.min(340,window.innerWidth-20),h=bb.offsetHeight||150,x,y;bb.style.width=w+'px';
  if(!r){x=(window.innerWidth-w)/2;y=Math.max(70,(window.innerHeight-h)/2)}else{x=Math.min(Math.max(10,r.left),window.innerWidth-w-10);y=r.bottom+14;if(y+h>window.innerHeight-10)y=r.top-h-14;if(y<56)y=Math.min(window.innerHeight-h-10,r.bottom+14)}
  bb.style.left=x+'px';bb.style.top=Math.max(56,y)+'px'}
