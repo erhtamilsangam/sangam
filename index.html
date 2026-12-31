@@ -104,7 +104,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-31r';
+var APPV='2026-12-31s';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -1393,6 +1393,7 @@ var TOURS={
   {el:function(){return mBtn(/^Delete$/)},t:'Confirm',x:'The app lists what will be deleted. Click “Delete”.',wait:function(){return !S.ea||!S.ea.event||!/^Training/.test(S.ea.event.title)},after:function(){go('training')}}]}
 };
 /* ---- v62: training tours with prepared training data ---- */
+function trM(){var m=$('modal');return m&&m.style.display==='flex'?$('mbox'):null}
 function trIn(sel,txt,re){var L=[].filter.call(document.querySelectorAll(sel),function(e){return e.offsetParent&&e.textContent.indexOf(txt)>=0});for(var i=L.length-1;i>=0;i--){var b=[].filter.call(L[i].querySelectorAll('button'),function(x){return re.test(x.textContent.trim())})[0];if(b)return b}return null}
 function trRow(sel,txt){return [].filter.call(document.querySelectorAll(sel),function(e){return e.offsetParent&&e.textContent.indexOf(txt)>=0}).pop()||null}
 function trFam(i){return TR.d&&TR.d.families[i||0]}
@@ -1419,15 +1420,14 @@ Object.assign(TOURS,{
   trPrep('pay','We prepare a training event and two training families who booked and uploaded payment screenshots. This takes about 20 seconds.'),
   {go:function(){S.cache.pf='Uploaded';S.cache.pq='';go('payments')},el:function(){return $('pq')},t:'Payments to check',x:'Type “Training” to see only the two training payments.',fill:function(){trVal('pq','Training');payFilter()},wait:function(){return (($('pq')||{}).value||'').trim().toLowerCase()==='training'}},
   {el:function(){return trIn('#ptab tr','Training Kumar',/View$/)},t:'Open the screenshot',x:'Training Kumar paid. Click “📄 View” to open their payment screenshot.',wait:function(){return !!$('pur')||!!document.querySelector('#mbox iframe,#mbox img.shot')}},
-  {el:function(){return $('mbox')},t:'Purpose',x:'Personal data is opened only with a purpose, saved in the access log. Click “Payment check”, then “Open”.',fill:function(){trVal('pur','Payment check');$('purgo').click()},wait:function(){return !$('pur')&&!!document.querySelector('#mbox iframe,#mbox img.shot')}},
-  {el:function(){return $('mbox')},t:'Check it',x:'The screenshot shows €25 to ERH Tamil Sangam e.V. with the booking reference – it matches the booking (2 adults, 1 child = €25). Click “Close”.',wait:function(){return $('modal').style.display!=='flex'}},
+  {el:function(){return trM()||trIn('#ptab tr','Training Kumar',/View$/)},t:'Purpose',x:'Personal data is opened only with a purpose, saved in the access log. Click “Payment check”, then “Open”. The screenshot takes a few seconds to load.',fill:function(){trVal('pur','Payment check');$('purgo').click()},wait:function(){return !$('pur')&&!!document.querySelector('#mbox iframe,#mbox img.shot')}},
+  {el:function(){return trM()},t:'Check it',x:'The screenshot shows €25 to ERH Tamil Sangam e.V. with the booking reference – it matches the booking (2 adults, 1 child = €25). Click “Close”.',wait:function(){return $('modal').style.display!=='flex'}},
   {el:function(){return trIn('#ptab tr','Training Kumar',/^OK$/)},t:'Approve',x:'Click “OK” for Training Kumar.',wait:function(){return !!$('da')}},
-  {el:function(){return $('mbox')},t:'Amount received',x:'Enter what arrived on the bank statement: 25. Click “Approve”.',fill:function(){trVal('da','25')},wait:function(){return !$('da')&&$('ptab')&&!trRow('#ptab tr','Training Kumar')}},
-  {el:function(){return trIn('#ptab tr','Training Lakshmi',/View$/)},t:'Next screenshot',x:'Now Training Lakshmi. Click “📄 View” to open their screenshot.',wait:function(){return !!$('pur')||!!document.querySelector('#mbox iframe,#mbox img.shot')}},
-  {el:function(){return $('mbox')},t:'Purpose',x:'Click “Payment check”, then “Open”.',fill:function(){trVal('pur','Payment check');$('purgo').click()},wait:function(){return !$('pur')&&!!document.querySelector('#mbox iframe,#mbox img.shot')}},
-  {el:function(){return $('mbox')},t:'Check it',x:'The screenshot shows only €10, but the booking costs €20 (2 adults × €10). The amount is wrong. Click “Close”.',wait:function(){return $('modal').style.display!=='flex'}},
+  {el:function(){return trM()||trIn('#ptab tr','Training Kumar',/^OK$/)},t:'Amount received',x:'Enter what arrived on the bank statement: 25. Click “Approve”.',fill:function(){trVal('da','25')},wait:function(){return !$('da')&&$('ptab')&&!trRow('#ptab tr','Training Kumar')}},
+  {el:function(){return trM()||trIn('#ptab tr','Training Lakshmi',/View$/)},t:'Next screenshot',x:'Now Training Lakshmi. Click “📄 View” to open their screenshot (if the reason box comes up again: “Payment check” → “Open”). It takes a few seconds to load.',wait:function(){return !!document.querySelector('#mbox iframe,#mbox img.shot')}},
+  {el:function(){return trM()},t:'Check it',x:'The screenshot shows only €10, but the booking costs €20 (2 adults × €10). The amount is wrong. Click “Close”.',wait:function(){return $('modal').style.display!=='flex'}},
   {el:function(){return trIn('#ptab tr','Training Lakshmi',/^Not OK$/)},t:'Wrong amount',x:'Training Lakshmi paid only €10, but the booking costs €20. Click “Not OK”.',wait:function(){return !!$('askin')}},
- {el:function(){return $('askbox')},t:'Tell them why',x:'Type: Wrong amount, please pay 20 euros – then click “Send”. The family sees this text.',fill:function(){trVal('askin','Wrong amount, please pay 20 euros');$('askgo').click()},wait:function(){return !$('askin')&&$('ptab')&&!trRow('#ptab tr','Training Lakshmi')}},
+ {el:function(){return $('askbox')||trIn('#ptab tr','Training Lakshmi',/^Not OK$/)},t:'Tell them why',x:'Type: Wrong amount, please pay 20 euros – then click “Send”. The family sees this text.',fill:function(){trVal('askin','Wrong amount, please pay 20 euros');$('askgo').click()},wait:function(){return !$('askin')&&$('ptab')&&!trRow('#ptab tr','Training Lakshmi')}},
   {go:function(){evOpen(TR.d.event)},el:function(){return trIn('#app tr.cl,#app .rg-bk','Training Lakshmi',/Change|^✏️$/)},t:'Cancel the booking',x:'Lakshmi cannot pay the rest, so the booking is cancelled. Click ✏️ on the Lakshmi booking.',wait:function(){return !!mBtn(/Cancel booking/)}},
   {el:function(){return mBtn(/Cancel booking/)},t:'Cancel booking',x:'Click “Cancel booking”.',wait:function(){return !!$('askin')}},
   {el:function(){return $('askbox')},t:'Reason',x:'Type: Wrong payment, booking cancelled – then click “Cancel booking”.',fill:function(){trVal('askin','Wrong payment, booking cancelled');$('askgo').click()},wait:function(){return !$('askin')&&S.ea&&S.ea.bookings&&S.ea.bookings.some(function(b){return b.account===trFam(1).id&&b.status==='Cancelled'})}},
