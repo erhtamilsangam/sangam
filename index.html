@@ -39,6 +39,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .mono{font-family:Consolas,monospace;letter-spacing:.3px}
 .tw{overflow-x:auto}
 .login{max-width:420px;margin:40px auto;text-align:center}.login img{width:96px;height:96px;border-radius:50%}
+#trbar{position:fixed;top:0;left:0;right:0;z-index:10001;background:#6b3fa0;color:#fff;font-size:13px;font-weight:600;padding:7px 12px;display:flex;gap:10px;align-items:center;justify-content:center}#trbar button{background:#fff;color:#6b3fa0;border:0;border-radius:6px;padding:2px 10px;font-weight:700;cursor:pointer}body.training{padding-top:34px}#trsp{position:fixed;z-index:9998;border-radius:10px;box-shadow:0 0 0 9999px rgba(30,10,60,.45);border:2px solid #c9a6f0;pointer-events:none;display:none;transition:all .15s}#trbb{position:fixed;z-index:10000;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.3);border-top:4px solid #6b3fa0}#trbb .trt{font-weight:700;color:#6b3fa0;margin-bottom:4px}#trbb .trx{font-size:14px;line-height:1.4}#trbb .trw{font-size:12px;color:#6b3fa0;margin-top:6px}
 #modal{display:none;position:fixed;inset:0;background:rgba(20,25,60,.45);z-index:30;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
 #modal .box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px}
 #modal img.shot{max-width:100%;border-radius:8px;border:1px solid var(--ln)}
@@ -103,7 +104,7 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2026-12-31i';
+var APPV='2026-12-31j';
 var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
@@ -181,7 +182,7 @@ function boot(){if(S.ssoT){var st=S.ssoT;S.ssoT='';call('ssoLogin',st).then(func
 /* ---------------- shell ---------------- */
 function tabs(){var u=S.data.user,t=[['events','Events']];if(u.kind==='caterer')return [['cater','🍛 My stall']];if(u.admin)t.push(['regs','Registrations'],['planner','Planner']);if(!u.admin&&u.schoolStaff)t.push(['schregs','🏫 School bookings']);if(S.data.household)t.push(['home','My membership']);else if(S.data.apply)t.push(['home','My application']);if(!S.data.household&&(S.data.schoolFees||[]).length)t.push(['sfees','🏫 School fees']);if((S.data.helperEvents||[]).length)t.push(['myexp','My expenses']);if((u.caterer||[]).length)t.push(['cater','🍛 My stall']);
  if(u.admin)t.push(['members','Members'],['renewal','Renewal'],['payments','Payments'],['finance','Finance'],['settings','Settings']);
- if(u.datasec)t.push(['security','Roles & log']);return t}
+ if(u.datasec)t.push(['security','Roles & log']);if(u.canTest)t.push(['testing','🧪 Testing']);if(u.admin||u.datasec)t.push(['training','🎓 Training']);return t}
 function since(id){var hh=S.data&&S.data.household;if(hh&&hh.id===id&&hh.since)return hh.since;var m=String(id||'').match(/^ERHTS-(\d{4})-/);return m?Number(m[1]):null}
 function memBadge(){var h=S.data.household;if(!h)return null;var y=S.data.year,paid=h.memberships.filter(function(m){return m.status==='Paid'}).map(function(m){return m.year});
  if(h.state==='member')return {cls:'',y:Math.max.apply(null,paid.filter(function(x){return x<=y+1}).concat([y])),txt:'Member'};
@@ -193,7 +194,7 @@ function drawNav(){var u=S.data.user;$('hdr').style.display='flex';drawTestBar()
 function goHH(id){S.view='members';drawNav();openHH(id)}
 function render(){if(S.openSch&&S.data.user&&(S.data.user.admin||S.data.user.schoolStaff)){S.schSel=S.openSch;S.openSch='';S.view=S.data.user.admin?'regs':'schregs';if(S.data.user.admin)S.regSel=S.schSel}drawNav();if(S.data.user.kind==='guest'&&!S.data.guest&&S.view!=='schregs'){vGuestProfile();return}
  if(S.view!=='events'&&window.scanStop)scanStop();
- ({home:vHome,events:vEvents,regs:vRegs,schregs:vSchRegs,myexp:vMyExp,planner:vPlanner,members:vMembers,renewal:vRenewal,payments:vPayments,finance:vFinance,sfees:vSFees,sfeesgo:function(){S.view=S.data.household?'home':'sfees';render()},settings:vSettings,security:vSecurity,cater:vCater}[S.view]||vHome)();if(S.data&&S.data.reaccept&&$('modal').style.display!=='flex')setTimeout(reacceptPop,300)}
+ ({home:vHome,events:vEvents,regs:vRegs,schregs:vSchRegs,myexp:vMyExp,planner:vPlanner,members:vMembers,renewal:vRenewal,payments:vPayments,finance:vFinance,sfees:vSFees,sfeesgo:function(){S.view=S.data.household?'home':'sfees';render()},settings:vSettings,security:vSecurity,cater:vCater,testing:vTest,training:vTraining}[S.view]||vHome)();if(S.data&&S.data.reaccept&&$('modal').style.display!=='flex')setTimeout(reacceptPop,300)}
 function go(v){if(S.inTest&&testLeft()){testLeave(function(){go(v)});return}S.inTest=false;S.finEv=null;if(v!==S.view)push({v:v});S.view=v;window.scrollTo(0,0);render()}
 
 /* ---------------- member: my membership ---------------- */
@@ -325,7 +326,7 @@ function drawTestBar(){var b=$('testbar');if(!b){b=document.createElement('div')
  b.innerHTML='<b>🧪 TEST MODE</b><span>acting as <b>'+esc(a.name)+'</b> ('+esc(a.hh)+')</span><span style="flex:1"></span><label style="display:flex;gap:6px;align-items:center">Test date <input id="tdate" type="date" value="'+esc(a.date||'')+'" style="padding:3px 6px;border-radius:6px;border:0"></label><button class="btn sec sm" onclick="testDateSet()">Set</button>'+(a.date?'<button class="btn sec sm" onclick="testDateSet(1)">Real date</button>':'')+'<button class="btn sm" style="background:#fff;color:#b3261e" onclick="testStop()">↩ Back to test scenarios</button>'}
 function testApply(d){S.data=d;S.cache={};if(!d.consent){showConsent();return}render()}
 function testAs(pid){api('testStart',pid).then(function(d){S.inTest=false;S.view='home';testApply(d);push({v:'home'});toast('🧪 Test mode started')},function(){})}
-function testStop(){api('testStop').then(function(d){S.view='members';S.data=d;S.cache={};drawTestBar();drawNav();vTest();toast('Test mode stopped – back to the test families')},function(){})}
+function testStop(){api('testStop').then(function(d){S.view='testing';S.data=d;S.cache={};drawTestBar();drawNav();vTest();toast('Test mode stopped – back to the test families')},function(){})}
 function testDateSet(real){api('testDate',real?'':$('tdate').value).then(function(d){testApply(d);toast(real?'Real date again':'Test date set')},function(){})}
 function vTest(){$('app').innerHTML='<div class="spin">Loading…</div>';api('adminTestList').then(drawTest,function(){})}
 function testLeft(){var n=S.testN||{};return (n.f||0)+(n.i||0)+(n.e||0)}
@@ -420,7 +421,7 @@ function vMembers(){$('app').innerHTML='<div class="spin">Loading…</div>';api(
 function drawMembers(){var d=S.cache.hh,f=S.cache.mf||{q:'',st:'active'},L=d.list;
  var act=L.filter(function(h){return h.status!=='Left'&&String(h.id).indexOf('TEST-')!==0}),cnt=function(s){return act.filter(function(h){return h.state===s}).length};
  var html='<div class="kpis"><div class="kpi"><div class="l">Memberships (active)</div><div class="v">'+act.length+'</div></div><div class="kpi"><div class="l">People</div><div class="v">'+act.reduce(function(a,h){return a+h.adults+h.children},0)+'</div></div><div class="kpi"><div class="l">Members '+d.year+'</div><div class="v">'+cnt('member')+'</div></div><div class="kpi"><div class="l">Fee open / grace</div><div class="v">'+(cnt('open')+cnt('grace'))+'</div></div></div>';
- html+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Members</h2>'+(S.data.user.canTest?'<button class="btn sec" onclick="vTest()">🧪 Test families</button> ':'')+'<button class="btn sec" onclick="vApps()">📋 Applications</button> <button class="btn sec" onclick="ctMailList()">✉️ Email list</button> <button class="btn gold" onclick="newMember()">+ New member</button></div><div class="row" style="margin:12px 0"><input id="mq" placeholder="Search name or ID" value="'+esc(f.q)+'" oninput="S.cache.mf={q:this.value,st:$(\'ms\').value};drawMemTable()" style="flex:1;min-width:180px"><select id="ms" onchange="S.cache.mf={q:$(\'mq\').value,st:this.value};drawMemTable()">'+
+ html+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Members</h2>'+'<button class="btn sec" onclick="vApps()">📋 Applications</button> <button class="btn sec" onclick="ctMailList()">✉️ Email list</button> <button class="btn gold" onclick="newMember()">+ New member</button></div><div class="row" style="margin:12px 0"><input id="mq" placeholder="Search name or ID" value="'+esc(f.q)+'" oninput="S.cache.mf={q:this.value,st:$(\'ms\').value};drawMemTable()" style="flex:1;min-width:180px"><select id="ms" onchange="S.cache.mf={q:$(\'mq\').value,st:this.value};drawMemTable()">'+
  [['active','Active'],['member','Member '+d.year],['open','Fee open'],['grace','Grace period'],['lapsed','Not renewed'],['left','Left'],['all','All']].map(function(o){return '<option value="'+o[0]+'"'+(f.st===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div><div id="mt"></div></div>';
  $('app').innerHTML=html;drawMemTable()}
 function drawMemTable(){var d=S.cache.hh,q=$('mq').value.toLowerCase().trim(),st=$('ms').value;
@@ -477,7 +478,7 @@ function refundForm(pid,amt){openM('<h2>Request a refund</h2><p class="muted">Th
 /* ---------------- admin: renewal ---------------- */
 function vRenewal(){$('app').innerHTML='<div class="spin">Loading…</div>';api('adminRenewal').then(function(d){var td=new Date().toISOString().slice(0,10),op=d.start&&td>=d.start;
  var list=function(t,L,c){return '<div class="card"><h2>'+t+' <span class="muted">('+L.length+')</span></h2>'+(L.length?'<div class="tw"><table><tr><th>Membership</th><th>Type</th><th class="n">Fee</th><th>WhatsApp</th></tr>'+L.map(function(r){return '<tr class="cl" onclick="goHH(\''+r.id+'\')"><td>'+esc(r.name)+'<div class="muted mono" style="font-size:11px">'+r.id+'</div></td><td>'+esc(r.type)+'</td><td class="n">'+(r.fee==null?'<span class="muted">no fee set</span>':eur(r.fee))+'</td><td class="muted">'+esc(r.whatsapp)+'</td></tr>'}).join('')+'</table></div>':'<p class="muted">None.</p>')+'</div>'};
- $('app').innerHTML='<div class="card" style="border-left:4px solid var(--ok)"><h2>'+(d.status==='Draft'?'📝 Renewal '+d.year+' – draft, not published yet':op?'✅ Renewal '+d.year+' is open':d.status==='Published'?'📣 Renewal '+d.year+' opens on '+fd(d.start):'🔒 No renewal open')+'</h2><p class="muted">'+(d.status==='Published'?'Grace period until '+(d.graceEnd?fd(d.graceEnd):'–')+'. Members who paid '+(d.year-1)+' see the '+d.year+' fee in their app from the opening date. ':'')+'Fees and dates: <a href="#" onclick="vYears();return false">Settings → Membership years</a>.</p><p class="muted" style="font-size:13px">🧪 To try the renewal before it opens, use <b>Members → Test families</b>.</p></div>'+
+ $('app').innerHTML='<div class="card" style="border-left:4px solid var(--ok)"><h2>'+(d.status==='Draft'?'📝 Renewal '+d.year+' – draft, not published yet':op?'✅ Renewal '+d.year+' is open':d.status==='Published'?'📣 Renewal '+d.year+' opens on '+fd(d.start):'🔒 No renewal open')+'</h2><p class="muted">'+(d.status==='Published'?'Grace period until '+(d.graceEnd?fd(d.graceEnd):'–')+'. Members who paid '+(d.year-1)+' see the '+d.year+' fee in their app from the opening date. ':'')+'Fees and dates: <a href="#" onclick="vYears();return false">Settings → Membership years</a>.</p><p class="muted" style="font-size:13px">🧪 To try the renewal before it opens, use <b>🧪 Testing</b>.</p></div>'+
  '<div class="kpis"><div class="kpi"><div class="l">Renewed</div><div class="v">'+d.renewed.length+'</div></div><div class="kpi"><div class="l">Waiting for check</div><div class="v">'+d.checking.length+'</div></div><div class="kpi"><div class="l">Open</div><div class="v">'+d.open.length+'</div></div></div>'+
  list('Waiting for check',d.checking)+list('Open',d.open)+list('Renewed',d.renewed)},function(){})}
 
@@ -1341,6 +1342,71 @@ function finSave(){var t=S.fform.type,d={id:S.fform.id,type:t,date:$('fd').value
  var f=$('ff')&&$('ff').files[0];if(!f&&$('fqq')&&$('fqq').checked)d.quittung={party:$('fqp').value,address:$('fqad').value,purpose:d.description};
  var go=function(){api('finSaveEntry',d).then(function(r){closeM();if(r&&r.quittung){S.fdl=null;fdSignAsk(r.quittung);api('fdocList',{kind:'quittung'}).then(function(L){S.fdl=L},function(){})}else{toast('✅ Saved');finRefresh()}},function(){})};
  if(f)fileData(f,function(data){d.receipt=data;go()});else go()}
+
+/* ---- v60: training (guided tours on the real screens) ---- */
+var TR=null,TR_T=null;
+function navBtn(v){return [].filter.call(document.querySelectorAll('#nav button'),function(b){return b.getAttribute('onclick')==="go('"+v+"')"})[0]||null}
+function mBtn(re){return [].filter.call(document.querySelectorAll('#mbox button'),function(b){return re.test(b.textContent.trim())})[0]||null}
+function aBtn(re){return [].filter.call(document.querySelectorAll('#app button'),function(b){return re.test(b.textContent.trim())&&b.offsetParent})[0]||null}
+function radBox(n){var r=document.querySelector('input[name='+n+']');return r?r.closest('label').parentNode.querySelector('label'):null}
+var TOURS={
+ walk:{title:'App walk-through',mins:4,desc:'What each menu is for. Look only – nothing is created.',steps:[
+  {el:function(){return $('hdr')},t:'Welcome to the training',x:'This is the app of ERH Tamil Sangam e.V. Top right you see who is logged in; the badge shows your own membership.'},
+  {el:function(){return navBtn('events')},t:'Events',x:'Upcoming events as families see them. You can also book here for your own family.'},
+  {el:function(){return navBtn('regs')},t:'Registrations',x:'The admin side of events: create and publish events, see bookings and payments, applications, invites and grown-up children.'},
+  {el:function(){return navBtn('planner')},t:'Planner',x:'Plan an event as a team: tasks, owners, budget and comments.'},
+  {el:function(){return navBtn('home')},t:'My membership',x:'Your own family: members, documents, payments and renewal – like every member sees it.'},
+  {el:function(){return navBtn('members')},t:'Members',x:'All memberships: search, open a family, add or change people, mark as left. Email addresses and phone numbers are hidden – you show them with a reason, which is logged.'},
+  {el:function(){return navBtn('renewal')},t:'Renewal',x:'The membership year: who has renewed, who is being checked, who is still open.'},
+  {el:function(){return navBtn('payments')},t:'Payments',x:'Payment screenshots to check: accept, or reject with a reason the family sees.'},
+  {el:function(){return navBtn('finance')},t:'Finance',x:'Money in and out: expenses, income, invoices and receipts, open items, reports and bank balances. The to-do card shows what is pending.'},
+  {el:function(){return navBtn('settings')},t:'Settings',x:'Membership categories and fees, bank details, terms and school fees.'},
+  {el:function(){return navBtn('security')},only:function(){return S.data.user.datasec},t:'Roles & log',x:'Data security admins only: who has which role, and the access log – it is never deleted.'},
+  {el:function(){return navBtn('testing')},only:function(){return S.data.user.canTest},t:'🧪 Testing',x:'Try anything with test families and test events, without touching real members.'},
+  {el:function(){return navBtn('training')},t:'🎓 Training',x:'These guided tours. Next, try “Create a simple event”.'}]},
+ evSimple:{title:'Create a simple event',mins:6,desc:'A training event without food, e.g. a badminton afternoon: details, who can book, booking dates, prices, publish – then it is deleted again.',
+  init:function(){var d=new Date(Date.now()+21*864e5);TR.title='Training – '+(S.data.user.name||'Admin').split(' ')[0]+' – '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'});TR.date=d.toISOString().slice(0,10)},
+  steps:[
+  {t:'Create a simple event',x:'We create a training event, e.g. a badminton afternoon without food. Only test families can see it, it never counts in Finance, and we delete it at the end.'},
+  {go:function(){S.evTest=true;evForm('');setTimeout(function(){if($('eft'))$('eft').value=TR.title},50)},el:function(){return $('eft')},t:'1 · Name',x:'The name families see. We filled in a training name – you can change it.'},
+  {el:function(){return $('efp')},t:'Place',x:'Type the place, e.g. “Turnhalle Büchenbach, Erlangen”. A map appears below to check it.',wait:function(){return ($('efp')||{}).value&&$('efp').value.trim().length>3}},
+  {el:function(){return $('efd')},t:'Date',x:'Choose the date of the event (any date in the next weeks).',wait:function(){return ($('efd')||{}).value}},
+  {el:function(){return $('efs')},t:'Start time',x:'Optional: when it starts.'},
+  {el:function(){return radBox('efw')},t:'2 · Who can book?',x:'Sangam, Tamil School families, or both. Non-members pay the % more that you set here.'},
+  {el:function(){return $('efo')&&$('efo').closest('.grid2')},t:'Booking dates',x:'When booking opens and closes. Please fill in both.',wait:function(){return ($('efo')||{}).value&&($('efc')||{}).value}},
+  {el:function(){return radBox('efe')},t:'3 · Entry',x:'Per person (price by age), one price per family, or free.'},
+  {el:function(){return radBox('eff')},t:'4 · Food',x:'A simple event has no food: choose “No food”.',wait:function(){return rv('eff')==='off'}},
+  {el:function(){return $('efgbox')},t:'5 · Prices by age',x:'Age groups and the member price per person. Add or change groups as you need.'},
+  {el:function(){return $('efqr')&&$('efqr').closest('label')},t:'11 · Entry check',x:'With QR codes, every booking gets a ticket that is scanned at the door.'},
+  {el:function(){return $('efex')},t:'What people pay',x:'Example prices for members and non-members – check them before saving.'},
+  {el:function(){return mBtn(/^Save/)},t:'Save',x:'Click “Save as draft”. Nobody sees a draft yet.',wait:function(){return !$('eft')&&S.ea&&S.ea.event&&/^Training/.test(S.ea.event.title)}},
+  {el:function(){return aBtn(/^Publish$/)},t:'Publish',x:'Click “Publish”. A real event would now show up for families. This training event is only visible to test families.',wait:function(){return S.ea&&S.ea.event&&S.ea.event.published}},
+  {el:function(){return aBtn(/Delete test event/)},t:'Clean up',x:'Training done! Click “Delete test event” and confirm – the app lists what will be deleted.',wait:function(){return !S.ea||!S.ea.event||!/^Training/.test(S.ea.event.title)},after:function(){go('training')}}]}
+};
+var TR_SOON=[['member','New member','Invite → application form → signed form → approve'],['evflav','Event flavours','Sangam food · food stalls · sports · multi-day with questions · refreshments and guest %'],['bookfor','Book for a member','Members by name, a guest, the reason'],['pay','Check payments','Approve one; reject a wrong screenshot and cancel the booking'],['cancel','Cancellations and refunds','Family cancels, admin reduces, event cancelled'],['entry','Entry check at the door','Scan or search, mark arrived'],['findocs','Finance documents','Sponsor invoice, Quittung, donation receipt'],['contacts','Contacts','Show contact with a reason, email list, event WhatsApp list']];
+function vTraining(){$('app').innerHTML='<div class="spin">Loading…</div>';api('trainGet').then(function(done){S.trDone=done;
+ var h='<div class="card" style="border-left:4px solid #6b3fa0"><h2 style="margin:0">🎓 Training</h2><p class="muted" style="margin:6px 0 0">Guided tours on the real screens. A purple bar shows you are in training; anything a tour creates is training data and is deleted at the end.</p></div>';
+ h+=Object.keys(TOURS).map(function(k){var t=TOURS[k],ok=done.indexOf(k)>=0;return '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>'+(ok?'✅ ':'')+esc(t.title)+'</b> <span class="muted" style="font-size:12px">· about '+t.mins+' min</span><div class="muted" style="font-size:13px">'+esc(t.desc)+'</div></div><button class="btn'+(ok?' sec':'')+'" style="background:'+(ok?'':'#6b3fa0')+'" onclick="trStart(\''+k+'\')">'+(ok?'Again':'Start')+'</button></div></div>'}).join('');
+ h+='<div class="card"><h3 style="margin:0 0 6px">Coming next</h3>'+TR_SOON.map(function(x){return '<div class="rg-row" style="opacity:.6"><span><b>'+esc(x[1])+'</b> <span class="muted" style="font-size:12px">'+esc(x[2])+'</span></span></div>'}).join('')+'</div>';
+ $('app').innerHTML=h},function(){})}
+function trStart(k){var t=TOURS[k];TR={k:k,i:0};if(t.init)t.init();TR.steps=t.steps.filter(function(s){return !s.only||s.only()});
+ if(!$('trbar')){var b=document.createElement('div');b.id='trbar';document.body.appendChild(b);var sp=document.createElement('div');sp.id='trsp';document.body.appendChild(sp);var bb=document.createElement('div');bb.id='trbb';document.body.appendChild(bb)}
+ document.body.classList.add('training');trShow()}
+function trShow(){var s=TR.steps[TR.i],t=TOURS[TR.k];$('trbar').innerHTML='🎓 TRAINING · '+esc(t.title)+' · Step '+(TR.i+1)+' of '+TR.steps.length+' <button onclick="trEnd()">End</button>';
+ if(s.go)s.go();TR.el=null;TR.tries=0;clearInterval(TR_T);TR_T=setInterval(trTick,300);trBubble()}
+function trBubble(){var s=TR.steps[TR.i],last=TR.i===TR.steps.length-1;
+ $('trbb').innerHTML='<div class="trt">'+esc(s.t)+'</div><div class="trx">'+esc(s.x)+'</div><div id="trw" class="trw">'+(s.wait?'👉 Do this step – the tour then moves on.':'')+'</div><div class="row" style="gap:6px;justify-content:flex-end;margin-top:8px">'+(TR.i?'<button class="btn sec sm" onclick="trGo(-1)">Back</button>':'')+(s.wait?'':'<button class="btn sm" style="background:#6b3fa0" onclick="trGo(1)">'+(last?'Finish':'Next')+'</button>')+'</div>'}
+function trTick(){if(!TR)return;var s=TR.steps[TR.i],el=s.el?s.el():null,sp=$('trsp'),bb=$('trbb');
+ if(s.el&&!el){TR.tries++;sp.style.display='none';if(TR.tries===4)$('trw').textContent='⏳ Waiting for the screen…';place(bb,null);return}
+ if(el&&el!==TR.el){TR.el=el;try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+ if(el){var r=el.getBoundingClientRect();sp.style.display='block';sp.style.left=(r.left-6)+'px';sp.style.top=(r.top-6)+'px';sp.style.width=(r.width+12)+'px';sp.style.height=(r.height+12)+'px';place(bb,r)}else{sp.style.display='none';place(bb,null)}
+ if(s.wait&&s.wait()){clearInterval(TR_T);$('trw').textContent='✓ Done';setTimeout(function(){trGo(1)},700)}}
+function place(bb,r){var w=Math.min(340,window.innerWidth-20),h=bb.offsetHeight||150,x,y;bb.style.width=w+'px';
+ if(!r){x=(window.innerWidth-w)/2;y=Math.max(70,(window.innerHeight-h)/2)}else{x=Math.min(Math.max(10,r.left),window.innerWidth-w-10);y=r.bottom+14;if(y+h>window.innerHeight-10)y=r.top-h-14;if(y<56)y=Math.min(window.innerHeight-h-10,r.bottom+14)}
+ bb.style.left=x+'px';bb.style.top=Math.max(56,y)+'px'}
+function trGo(d){var n=TR.i+d;if(n>=TR.steps.length)return trFinish();if(n<0)return;TR.i=n;trShow()}
+function trFinish(){var k=TR.k,s=TR.steps[TR.steps.length-1];api('trainMark',k).then(function(){},function(){});trEnd();toast('🎓 Tour finished – well done!');if(s.after)s.after();else if(S.view==='training')vTraining()}
+function trEnd(){clearInterval(TR_T);TR=null;['trbar','trsp','trbb'].forEach(function(i){var e=$(i);if(e)e.remove()});document.body.classList.remove('training')}
 
 /* ---- v59: hidden contacts, email list, event contacts ---- */
 var CT_R=['Membership question','Payment','Event booking','Event communication','Other'];
