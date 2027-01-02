@@ -109,13 +109,14 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2027-01-02a';
+var APPV='2027-01-02b';
 /* v66b: the same page runs as live (…/sangam/) and as test app (…/sangam-test/); it picks its server from its own address */
 var IS_TEST=/^\/sangam-test(\/|$)/.test(location.pathname);
+var TOKK=IS_TEST?'erhsg_tok_test':'erhsg_tok',UPDK=IS_TEST?'erhsg_upd_test':'erhsg_upd'; /* test and live share the web address, so they keep separate logins in the browser */
 var API=IS_TEST?'https://script.google.com/macros/s/AKfycbwHonVfdn30CyNSkyxxoy1G4bh0qNlg-gln-tDu_bPRm0EPpjI0qPObogmKTJIZIuXJPQ/exec':'https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
 if(IS_TEST){document.title='TEST – '+document.title;var eb=document.createElement('div');eb.id='envbar';eb.textContent='🧪 TEST APP – made-up data only. Nothing here changes the live Sangam app.';eb.style.cssText='background:#b3261e;color:#fff;text-align:center;font-weight:600;font-size:13px;padding:6px 10px';document.body.insertBefore(eb,document.body.firstChild)}
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
-var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
+var S={token:localStorage.getItem(TOKK)||'',data:null,view:'events',cache:{}};
 /* step 3a: one-time entry ticket from the other app (#sso=…), removed from the address bar at once */
 (function(){var m=location.hash.match(/[#&]sso=([^&]+)/),v=location.hash.match(/[#&]ev=(EV\d{1,6})/),sv=/[#&]view=sch/.test(location.hash),sfv=/[#&]view=sfees/.test(location.hash);if(sfv)S.view='sfeesgo';if(v){if(sv)S.openSch=v[1];else S.openEv=v[1]}if(m)S.ssoT=decodeURIComponent(m[1]);if(m||v||sfv){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
 
@@ -142,7 +143,7 @@ function call(fn){var args=[].slice.call(arguments,1),w=WRITES.test(fn)&&!/^(evQ
  var fin=false,done=function(ok){if(fin)return;fin=true;busy(-1);if(sl)slowOff();if(btn&&btn.isConnected){if(ok&&w){btn.innerHTML='✅ Saved';setTimeout(function(){if(btn.isConnected){btn.innerHTML=btn._h;btn.disabled=false}},900)}else{btn.innerHTML=btn._h;btn.disabled=false}}};
  return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json()},function(){done(false);toast('⚠️ No internet connection');throw new Error('offline')})
  .then(function(r){if(r.ok){done(true);return r.data}done(false);var m=r.error||'Error';
-  if(m==='LOGIN'){S.token='';localStorage.removeItem('erhsg_tok');showLogin();}else if(m==='CONSENT'){showConsent();}else toast('⚠️ '+m);throw new Error(m)},function(e){if(!fin){done(false);toast('⚠️ Something went wrong – please try again')}throw e})}
+  if(m==='LOGIN'){S.token='';localStorage.removeItem(TOKK);showLogin();}else if(m==='CONSENT'){showConsent();}else toast('⚠️ '+m);throw new Error(m)},function(e){if(!fin){done(false);toast('⚠️ Something went wrong – please try again')}throw e})}
 function api(fn){var a=[].slice.call(arguments,1);return call.apply(null,[fn,S.token].concat(a))}
 /* Back button: every screen and window is a browser history step, so Back stays inside the app */
 var NAVSKIP=false;
@@ -165,11 +166,11 @@ function showLogin(){$('hdr').style.display='none';$('nav').style.display='none'
  $('app').innerHTML='<div class="login card"><img src="logo.png" alt=""><h2 style="margin-top:14px">ERH Tamil Sangam</h2><p class="muted">Please sign in with the Google (Gmail) account you gave the Sangam.</p><div id="gbtn" style="display:flex;justify-content:center;margin:16px 0 8px;min-height:44px"></div><p id="lgm" class="muted"></p><p class="muted" style="font-size:12px;margin-top:14px">Wrong account? Tap the button again and choose another Google account.</p></div>';initG()}
 function initG(){if(!(window.google&&google.accounts&&google.accounts.id)){setTimeout(initG,300);return}
  google.accounts.id.initialize({client_id:CID,callback:function(r){$('lgm').textContent='Signing in…';call('googleLogin',r.credential).then(function(x){
-  if(!x.ok){$('lgm').textContent=x.msg;return}S.token=x.token;localStorage.setItem('erhsg_tok',x.token);boot()},function(){$('lgm').textContent='Sign-in failed. Please try again.'})}});
+  if(!x.ok){$('lgm').textContent=x.msg;return}S.token=x.token;localStorage.setItem(TOKK,x.token);boot()},function(){$('lgm').textContent='Sign-in failed. Please try again.'})}});
  google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with'})}
 function inTest(){return !!(S.data&&S.data.user&&S.data.user.acting)}
 function lgoTxt(){return inTest()?'↩ Back to test scenarios':'Log out'}
-function doLogout(){if(inTest()){testStop();return}call('logout',S.token).catch(function(){});S.token='';S.data=null;localStorage.removeItem('erhsg_tok');showLogin()}
+function doLogout(){if(inTest()){testStop();return}call('logout',S.token).catch(function(){});S.token='';S.data=null;localStorage.removeItem(TOKK);showLogin()}
 function showConsent(){drawTestBar();$('hdr').style.display='flex';$('nav').style.display='none';
  if(S.data&&S.data.user&&S.data.user.kind==='guest'){$('app').innerHTML='<div class="card" style="max-width:640px;margin:20px auto"><h2>Data protection – non-member guests</h2>'+
  '<p>You are not a member of ERH Tamil Sangam e.V. For your event bookings the app keeps only:</p><ul style="font-size:14px;line-height:1.5">'+
@@ -183,7 +184,7 @@ function showConsent(){drawTestBar();$('hdr').style.display='flex';$('nav').styl
  '<div class="row"><button class="btn" onclick="api(\'acceptConsent\').then(function(d){S.data=d;render()})">I agree</button><button class="btn sec" onclick="doLogout()">'+lgoTxt()+'</button></div></div>'}
 function ssoOpening(w,app){if(w){try{w.document.write('<title>Opening…</title><meta name="viewport" content="width=device-width"><div style="font:17px system-ui,sans-serif;padding:40px 20px;text-align:center;color:#2f3a8f">⏳ Opening the '+app+'…<div style="font-size:13px;color:#777;margin-top:8px">You will be signed in automatically.</div></div>')}catch(e){}}}
 function ssoGo(){var w=null;try{w=window.open('','_blank')}catch(e){}ssoOpening(w,'ERH Tamil School app');api('ssoTicket').then(function(r){if(w&&!w.closed)w.location.href=r.url;else location.href=r.url},function(){if(w)w.close()})}
-function boot(){if(S.ssoT){var st=S.ssoT;S.ssoT='';call('ssoLogin',st).then(function(x){if(x&&x.ok){S.token=x.token;localStorage.setItem('erhsg_tok',x.token);if(x.boot){S.data=x.boot;if(!x.boot.consent){showConsent();return}render();try{history.replaceState({v:S.view},'')}catch(e){}}else boot()}else if(S.token){boot();toast(x&&x.msg||'Sign-in link not valid')}else{showLogin();setTimeout(function(){var m=$('lgm');if(m)m.textContent=x&&x.msg||''},400)}},function(){if(S.token)boot();else showLogin()});return}
+function boot(){if(S.ssoT){var st=S.ssoT;S.ssoT='';call('ssoLogin',st).then(function(x){if(x&&x.ok){S.token=x.token;localStorage.setItem(TOKK,x.token);if(x.boot){S.data=x.boot;if(!x.boot.consent){showConsent();return}render();try{history.replaceState({v:S.view},'')}catch(e){}}else boot()}else if(S.token){boot();toast(x&&x.msg||'Sign-in link not valid')}else{showLogin();setTimeout(function(){var m=$('lgm');if(m)m.textContent=x&&x.msg||''},400)}},function(){if(S.token)boot();else showLogin()});return}
  if(!S.token){showLogin();return}$('app').innerHTML='<div class="spin">Loading…</div>';
  api('bootstrap').then(function(d){S.data=d;if(!d.consent){showConsent();return}render();try{history.replaceState({v:S.view},'')}catch(e){}},function(){})}
 
@@ -1178,8 +1179,8 @@ function evCard(e,d){var cd=countdown(e),b=e.mine,dt=new Date(e.date+'T12:00:00'
 /* keep the address clean: ?v=… is only used once to load a fresh copy */
 try{if(/[?&]v=/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
 function checkUpdate(){fetch(location.pathname.replace(/[^\/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var APPV='([^']+)'/);
- var tried='';try{tried=sessionStorage.getItem('erhsg_upd')||''}catch(e){}
- if(m&&m[1]>APPV&&tried!==m[1]&&!$('modal').style.display.match(/flex/)){try{sessionStorage.setItem('erhsg_upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(function(){})}
+ var tried='';try{tried=sessionStorage.getItem(UPDK)||''}catch(e){}
+ if(m&&m[1]>APPV&&tried!==m[1]&&!$('modal').style.display.match(/flex/)){try{sessionStorage.setItem(UPDK,m[1])}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkUpdate()});
 setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,1500);
 
