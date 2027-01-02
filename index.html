@@ -103,15 +103,17 @@ button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.65;cu
 .tkt{max-width:340px;margin:14px auto 4px;filter:drop-shadow(0 2px 6px rgba(31,42,110,.18))}.tkt.off{filter:grayscale(1);opacity:.6}.tkh{background:var(--b2);color:#fff;border-radius:16px 16px 0 0;padding:14px 16px}.tkh .tl{display:flex;align-items:center;gap:8px;font-size:12px;color:#c9cfee}.tkh .tl img{width:30px;height:30px;border-radius:50%;background:#fff}.tkh .tt{font-size:19px;font-weight:700;margin-top:10px;line-height:1.3}.tkh .tg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;font-size:13px}.tkh .tg small{display:block;color:var(--g);font-size:11px}.tkp{position:relative;height:22px;background:radial-gradient(circle at 0 50%,transparent 11px,#fff 11.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 11px,#fff 11.5px) right/51% 100% no-repeat}.tkp i{position:absolute;left:16px;right:16px;top:10px;border-top:2px dashed var(--ln)}.tkb{background:#fff;border-radius:0 0 16px 16px;padding:4px 16px 16px;text-align:center}.tkb .kv2{text-align:left;margin-top:12px;font-size:13px;border-top:1px solid var(--ln);padding-top:10px}.tkb .kv2 div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.tkb .kv2 span:first-child{color:var(--mu)}.tkb .kv2 span:last-child{text-align:right}.tkr{margin-top:10px;background:var(--infb);border-radius:8px;padding:8px;font-size:12px;color:var(--mu);text-align:left}
 </style></head>
 <body>
-<div class="test" id="testbar">Test version – not yet shared with members</div>
 <header id="hdr" style="display:none"><img src="logo.png" alt=""><div><div class="t">ERH Tamil Sangam e.V.</div><div class="s" id="hbadge"></div></div><div class="sp"></div><span id="who" class="s"></span><button id="ssoB" style="display:none" onclick="ssoGo()" title="Open the ERH Tamil School app – you stay signed in">🏫 School</button><button id="lgoB" onclick="doLogout()">Logout</button></header>
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div><div id="busy"></div><div id="busyl"></div><div id="slow"><div class="sbox"><div class="sspin"></div><div id="slowm"></div><div id="slowc"></div><div id="slowh" class="muted"></div></div></div>
 <script>
-var APPV='2027-01-01f';
-var API='https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
+var APPV='2027-01-02a';
+/* v66b: the same page runs as live (…/sangam/) and as test app (…/sangam-test/); it picks its server from its own address */
+var IS_TEST=/^\/sangam-test(\/|$)/.test(location.pathname);
+var API=IS_TEST?'https://script.google.com/macros/s/AKfycbwHonVfdn30CyNSkyxxoy1G4bh0qNlg-gln-tDu_bPRm0EPpjI0qPObogmKTJIZIuXJPQ/exec':'https://script.google.com/macros/s/AKfycbw1ithW14FgDAu7F97QPvxvhUojVgsAVIPmaQchYO-HGV9Y2ucNUIgDV0lv9XKDAdZe/exec';
+if(IS_TEST){document.title='TEST – '+document.title;var eb=document.createElement('div');eb.id='envbar';eb.textContent='🧪 TEST APP – made-up data only. Nothing here changes the live Sangam app.';eb.style.cssText='background:#b3261e;color:#fff;text-align:center;font-weight:600;font-size:13px;padding:6px 10px';document.body.insertBefore(eb,document.body.firstChild)}
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 var S={token:localStorage.getItem('erhsg_tok')||'',data:null,view:'events',cache:{}};
 /* step 3a: one-time entry ticket from the other app (#sso=…), removed from the address bar at once */
